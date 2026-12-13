@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brenmz — Video Editor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111110;color:#f5f3eb;font-family:Arial,sans-serif}main,header,footer{width:92%;max-width:1600px;margin:auto}header,footer,.line,.controls{display:flex;align-items:center;justify-content:space-between;gap:14px}header{height:84px}a,button{color:inherit;text-decoration:none;cursor:pointer}button,input{font:inherit}button{background:none;border:none;padding:0}.tag,header,footer,.controls,label{font:12px 'Courier New',monospace;letter-spacing:.08em;text-transform:uppercase}.logo{font:bold 22px Arial;letter-spacing:-1px}.logo i{display:inline-block;background:#ff582b;transform:skew(-23deg);width:8px;height:16px;margin-right:3px}.logo i:last-child{margin-right:10px}.pill{border:1px solid #777;border-radius:50px;padding:12px 18px}.pill:hover,.contact a:hover{background:#ff582b;color:#111}h1{font-size:min(21.5vw,374px);letter-spacing:-.086em;line-height:.8;margin:3vw 0 2.4vw -.045em;font-weight:900;transform:scaleX(1.065);width:93%;transform-origin:left}figure{margin:0;position:relative;overflow:hidden;background:#232121}canvas,video{width:100%;display:block;aspect-ratio:2.65;object-fit:cover}video{aspect-ratio:16/9;object-fit:contain;background:black}[hidden]{display:none!important}.controls{padding:16px 0}.controls input{flex:1;min-width:20px;accent-color:#ff582b}.play{position:absolute;inset:0;margin:auto;border-radius:100%;width:86px;height:86px;background:#f6f1e8;color:#111;font-size:26px;padding-left:5px;transition:transform .2s}.play:hover{transform:scale(1.1)}.corner{position:absolute;top:20px;left:20px;background:#111d;padding:8px 10px}.contact{margin:8vw 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:24px}h2{font-size:min(9vw,155px);letter-spacing:-.075em;margin:0}.contact a{display:block;border-bottom:1px solid #555;padding:18px 6px;min-width:260px}.contact a:after{content:'↗';float:right}.contact a:not([href]){color:#aaa;cursor:default;background:none}.contact a:not([href]):after{content:'—'}footer{border-top:1px solid #555;padding:25px 0}dialog{width:min(460px,92vw);border:1px solid #666;background:#191919;color:white;padding:25px}dialog::backdrop{background:#000b}label{display:block;margin:18px 0}label input{display:block;width:100%;padding:10px;margin-top:6px;letter-spacing:normal}em{color:#ff582b;font-style:normal}@media(max-width:650px){header{height:70px}.tag,.controls,footer,header{font-size:10px}canvas{aspect-ratio:1.1}.play{width:60px;height:60px;font-size:20px}h1{margin:8vw 0 5vw -.04em}.contact{margin:18vw 0}.contact div{width:100%}h2{font-size:15vw}}
+</style>
+<header><a class="logo" href="#"><i></i><i></i>BRENMZ</a><a class="pill" href="#contact">Get in touch ↗</a></header>
+<main><div class="line tag"><span><em>●</em> Video editor</span><span>Portfolio &nbsp; / &nbsp; 01</span></div>
+<h1>BRENMZ</h1>
+<figure id="art"><canvas width="1500" height="566" aria-label="Animated orange sun setting over layered mountain ridges"></canvas><span class="corner tag">Motion preview · 01</span><button class="play" aria-label="Play motion preview">▶</button></figure>
+<div class="controls" id="bar"><button id="toggle">▶ Play</button><input aria-label="Seek" type="range" min="0" max="1200" value="0"><span id="time">00:00 / 00:12</span></div>
+<video hidden controls playsinline preload="metadata"></video>
+<section class="contact" id="contact"><h2>Let’s talk<em>.</em></h2><div><a id="phone">+64</a><a id="book" target="_blank" rel="noopener">Book a call</a></div></section></main>
+<footer><span>© BRENMZ</span><button id="edit" hidden>Edit preview</button><a href="#">Back to top ↑</a></footer>
+<dialog><form><div class="line"><strong>Portfolio settings</strong><button type="button" id="close">Close ×</button></div>
+<label>NZ phone number including +64<input name="number" type="tel" value="+64" required pattern="[+]64[0-9 ]{7,14}"></label>
+<label>Google Calendar booking URL<input name="booking" type="url" required pattern="https://(calendar[.]app[.]google|calendar[.]google[.]com)/.+" placeholder="https://calendar.app.google/…"></label>
+<label>Optional showreel · direct MP4 URL<input name="reel" type="url" pattern="https://.+" placeholder="https://…"></label>
+<p>Your exported page will display your number publicly. Without a video, the motion preview stays in place.</p>
+<button class="pill">Download updated page ↓</button></form></dialog>
+<script id="settings" type="application/json">{}</script>
+<script>
+const $=s=>document.querySelector(s), cfg=JSON.parse($('#settings').textContent),c=$('canvas'),g=c.getContext('2d'),range=$('#bar input'),play=$('.play');
+if(!cfg.number && location.protocol!=='file:'){
+ $('#contact').hidden=true;
+ const link=$('header .pill');link.textContent='Play preview ↘';link.href='#art';link.onclick=()=>change(true);
+ $('footer').style.marginTop='5vw';
+}
+if(cfg.number){$('#phone').textContent=cfg.number;$('#phone').href='tel:'+cfg.number.replaceAll(' ','');$('#book').href=cfg.booking}
+if(cfg.reel){$('video').src=cfg.reel;$('video').hidden=false;$('#art').hidden=$('#bar').hidden=true}
+const grain=document.createElement('canvas');grain.width=grain.height=250;let ctx=grain.getContext('2d'),im=ctx.createImageData(250,250);
+for(let i=0;i<im.data.length;i+=4){im.data[i]=im.data[i+1]=im.data[i+2]=Math.random()*255;im.data[i+3]=35}ctx.putImageData(im,0,0);
+function draw(t){
+let sky=g.createLinearGradient(0,0,0,566);sky.addColorStop(0,'#49211f');sky.addColorStop(.46,'#ff5726');sky.addColorStop(1,'#ffbf64');g.fillStyle=sky;g.fillRect(0,0,1500,566);
+g.fillStyle='#ffda8b';g.beginPath();g.arc(935,204+95*t,143,0,7);g.fill();
+for(let n=0;n<8;n++){g.fillStyle=['#da4621','#b1351c','#8c271e','#641e1a','#441817','#2b1515','#191214','#0b0a0c'][n];g.beginPath();g.moveTo(0,566);
+for(let x=0;x<=1500;x+=2){let a=x+t*35*(n+1)+n*533,y=268+n*42-105*Math.abs(x/750-1)+54*Math.sin(a*.005)+30*Math.cos(a*.012);for(let j=1;j<7;j++)y+=15/j*Math.sin(a*.019*j*j+n*j);g.lineTo(x,y)}g.lineTo(1500,566);g.fill()}
+g.fillStyle=g.createPattern(grain,'repeat');g.fillRect(0,0,1500,566);
+$('#time').textContent='00:'+String(Math.floor(t*12)).padStart(2,'0')+' / 00:12'}
+let running=false,start,raf;
+function frame(now){let v=Math.min(1200,(now-start)/10);range.value=v;draw(v/1200);if(v>=1200)change(false);else raf=requestAnimationFrame(frame)}
+function change(on){cancelAnimationFrame(raf);running=on;play.hidden=on;$('#toggle').textContent=on?'Ⅱ Pause':'▶ Play';if(on){if(+range.value>=1200)range.value=0;start=performance.now()-range.value*10;raf=requestAnimationFrame(frame)}}
+play.onclick=$('#toggle').onclick=()=>change(!running);c.onclick=()=>change(!running);range.oninput=()=>{start=performance.now()-range.value*10;draw(range.value/1200)};draw(0);
+$('#edit').hidden=location.protocol!=='file:';$('#edit').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog').close();
+for(let [k,v] of Object.entries(cfg))$('form').elements[k].value=v;
+$('form').onsubmit=e=>{e.preventDefault();change(false);range.value=0;draw(0);const data=Object.fromEntries(new FormData(e.target));$('dialog').close();$('#settings').textContent=JSON.stringify(data).replaceAll('<','\\u003c');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>'+document.documentElement.outerHTML],{type:'text/html'}));a.download='index.html';a.click()}
+</script></html>
+
+
