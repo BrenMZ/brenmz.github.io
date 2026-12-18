@@ -329,8 +329,8 @@ if(!session){session=Math.random().toString(36).slice(2,8);localStorage.setItem(
 nameInput.value=localStorage.getItem('bmz-chat-name')||'';emailInput.value=localStorage.getItem('bmz-chat-email')||'';
 const seen=new Set(),pending=[];let client=null,loading=false,connected=false,humanJoined=false;
 const LOG_KEY='bmz-chat-log-v1';let logItems=[],fallbackTimer=null;
-try{logItems=JSON.parse(localStorage.getItem(LOG_KEY)||'[]')||[]}catch(e){logItems=[]}
-function saveLog(){try{localStorage.setItem(LOG_KEY,JSON.stringify(logItems.slice(-60)))}catch(e){}}
+try{const saved=JSON.parse(localStorage.getItem(LOG_KEY)||'null');if(Array.isArray(saved))logItems=saved;else if(saved&&saved.at&&Date.now()-saved.at<86400000)logItems=saved.items||[];else localStorage.removeItem(LOG_KEY)}catch(e){logItems=[]}
+function saveLog(){try{localStorage.setItem(LOG_KEY,JSON.stringify({at:Date.now(),items:logItems.slice(-60)}))}catch(e){}}
 const stamp=t=>t?new Date(t*1000).toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'}):'';
 function add(kind,txt,time,keep=true){
  const key=kind+'|'+txt;if(kind!=='bot'&&seen.has(key))return;seen.add(key);
