@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<meta name="robots" content="noindex,nofollow">
+<title>Chat inbox · BrenMZ</title>
+<style>
+*{box-sizing:border-box}
+html{background:#070707}
+body{margin:0;min-height:100vh;color:#fff;font:15px "Segoe UI",Arial,sans-serif;background:#070707 radial-gradient(ellipse 70% 520px at 8% -30px,#a43500 0%,#652100 24%,#2e1005 50%,#110a07 74%,transparent 96%) no-repeat;display:flex;flex-direction:column}
+body:after{content:'';position:fixed;inset:0;pointer-events:none;opacity:.045;z-index:5;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E")}
+header,main{width:92%;max-width:1180px;margin:0 auto}
+header{height:88px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff1f}
+.brand svg{width:80px;height:auto;display:block}
+.tag{font:11px 'Courier New',monospace;letter-spacing:.12em;text-transform:uppercase;color:#bfb8b4}
+#status{color:#ff8a50}
+main{flex:1;padding:26px 0 50px}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;height:calc(100vh - 200px);height:calc(100dvh - 200px);min-height:430px}
+.side,.thread{min-height:0;border:1px solid #ffffff24;border-radius:18px;background:linear-gradient(150deg,#171310,#0e0e0e 62%);overflow:hidden}
+.side{display:flex;flex-direction:column}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid #ffffff1c}
+h1{margin:0;font:600 21px "Segoe UI",Arial;letter-spacing:-.04em}
+h1 span{color:#ff600c}
+#soundBtn{padding:8px 11px;border-radius:30px;border:1px solid #ffffff33;background:#ffffff08;color:#e8e2de;font:600 11px "Segoe UI",Arial;cursor:pointer}
+#soundBtn[aria-pressed=true]{background:#ff600c;border-color:#ff600c;color:#080808}
+.convos{flex:1;overflow-y:auto;padding:8px}
+.convo{display:block;width:100%;text-align:left;padding:12px 13px;margin:0 0 6px;border:1px solid transparent;border-radius:12px;background:none;color:#fff;font:inherit;cursor:pointer}
+.convo:hover{background:#ffffff0b}
+.convo.active{background:#25160d;border-color:#ff600c55}
+.convo .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.convo .who{font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.convo time{font:10px 'Courier New',monospace;color:#968e89;flex:none}
+.convo .last{margin-top:4px;font-size:12.5px;color:#b4ada8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.convo .badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ff600c;color:#080808;font:700 11px Arial}
+.hint{padding:13px 16px;border-top:1px solid #ffffff1c;font-size:11.5px;color:#9d9590;line-height:1.5}
+.hint p{margin:0 0 6px}
+.hint strong{color:#d8d0cb}
+.thread{display:flex;flex-direction:column}
+.thread-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #ffffff1c}
+.thread-head strong{display:block;font-size:16px;letter-spacing:-.02em}
+.thread-head small{display:block;margin-top:2px;font:11px 'Courier New',monospace;color:#9d9590}
+.thread-head small a{color:#ff8a50;text-decoration:none}
+.back{display:none;width:34px;height:34px;flex:none;border:1px solid #ffffff2b;border-radius:50%;background:#ffffff08;color:#fff;font-size:16px;cursor:pointer}
+.msgs{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.empty{margin:auto;color:#8d8580;font-size:14px;text-align:center;max-width:30ch;line-height:1.5}
+.bubble{max-width:78%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.bubble p{margin:0}
+.bubble time{display:block;margin-top:5px;font:10px 'Courier New',monospace;opacity:.55}
+.bubble.in{align-self:flex-start;background:#211b18;border:1px solid #ffffff24;border-bottom-left-radius:4px}
+.bubble.out{align-self:flex-end;background:#ff681d;color:#0a0a0a;border-bottom-right-radius:4px}
+.reply{display:flex;align-items:flex-end;gap:9px;padding:12px;border-top:1px solid #ffffff1c}
+#replyText{flex:1;min-height:46px;max-height:120px;padding:12px 13px;border-radius:12px;border:1px solid #ffffff2b;background:#0a0a0a;color:#fff;font:14px/1.4 "Segoe UI",Arial;resize:none;outline:none}
+#replyText:focus{border-color:#ff600c}
+.reply button{padding:0 18px;height:46px;border:0;border-radius:12px;background:#ff681d;color:#080808;font:600 14px "Segoe UI",Arial;cursor:pointer}
+.reply button:hover{background:#fff}
+.denied{display:none}
+.denied.show{display:block}
+.denied .card{border:1px solid #ffffff26;border-radius:18px;padding:30px;background:#141010;max-width:520px}
+.denied h2{margin:0 0 10px;font-size:26px;letter-spacing:-.03em}
+.denied p{color:#cfc7c2;line-height:1.55;margin:0}
+footer{width:92%;max-width:1180px;margin:0 auto;padding:22px 0 34px;border-top:1px solid #ffffff1c;font:11px 'Courier New',monospace;letter-spacing:.04em;color:#8f8883;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer a{color:inherit;text-decoration:none}footer a:hover{color:#ff600c}
+@media(max-width:760px){
+ .app{grid-template-columns:1fr;height:auto}
+ .thread{display:none}
+ .app.open .side{display:none}
+ .app.open .thread{display:flex;min-height:64vh}
+ .back{display:inline-grid;place-items:center}
+ header,main,footer{width:94%}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://brenmz.github.io/" aria-label="BrenMZ home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 76" role="img" aria-label="BMZ"><g transform="translate(17 6) skewX(-12)" fill="#ff600c"><path fill-rule="evenodd" d="M0 0H47L58 11V25L51 32L58 39V53L47 64H0ZM17 14V25H38L41 22V17L38 14ZM17 39V50H38L41 47V42L38 39Z"/><path d="M64 64V0H81L100 27L119 0H136V64H119V27L100 53L81 27V64Z"/><path d="M142 0H204V14L167 49H204V64H142V50L179 15H142Z"/></g></svg></a>
+  <span class="tag">Chat inbox · <span id="status">Connecting…</span></span>
+</header>
+<main>
+  <div class="denied" id="denied"><div class="card"><h2>This link is private.</h2><p>Ask Bren for the chat inbox link. It is this page with <code>?k=</code> and his private key.</p></div></div>
+  <div class="app" id="app" hidden>
+    <aside class="side">
+      <div class="side-head"><h1>Chats <span id="count">0</span></h1><button id="soundBtn" type="button" aria-pressed="true">Sound on</button></div>
+      <div class="convos" id="convos"></div>
+      <div class="hint">
+        <p><strong>Alerts:</strong> each new chat is emailed to your Gmail. Keep this page open for the sound and for real-time replies.</p>
+        <p>This inbox also remembers conversations on this device.</p>
+      </div>
+    </aside>
+    <section class="thread" id="thread" aria-label="Conversation">
+      <div class="thread-head"><button id="back" class="back" type="button" aria-label="Back to chats">←</button><div><strong id="who">No chat selected</strong><small id="meta">Pick a conversation</small></div></div>
+      <div class="msgs" id="msgs"><p class="empty">Pick a conversation on the left. New chats pop up here in real time.</p></div>
+      <form id="replyForm" class="reply"><textarea id="replyText" rows="1" placeholder="Reply…" aria-label="Reply"></textarea><button type="submit">Send →</button></form>
+    </section>
+  </div>
+</main>
+<footer><span>© 2026 BrenMZ</span><span>Video editor &amp; designer · Philippines</span><a href="https://brenmz.github.io/">brenmz.github.io ↗</a></footer>
+
+<script>
+const CONFIG = {
+  token: '09d2ace9b191443c3966',
+  broker: 'wss://broker.emqx.io:8084/mqtt',
+  inbox: 'brenmz/chat/in-8f3c2a71',
+  outbox: 'brenmz/chat/out-5d1e94b6',
+  mqttSrc: '../vendor/mqtt.min.js'
+};
+const $ = s => document.querySelector(s);
+const convos = new Map(), seen = new Set();
+const ARCHIVE = 'bmz-chat-archive-v1';
+let active = null, sound = true, client = null;
+
+if (new URLSearchParams(location.search).get('k') !== CONFIG.token) {
+  $('#denied').classList.add('show');
+} else {
+  $('#app').hidden = false;
+  loadArchive();
+  render();
+  loadMqtt();
+}
+
+function loadMqtt() {
+  const s = document.createElement('script');
+  s.src = CONFIG.mqttSrc;
+  s.onload = connect;
+  s.onerror = () => { $('#status').textContent = 'Offline'; };
+  document.head.append(s);
+}
+function connect() {
+  try {
+    client = mqtt.connect(CONFIG.broker, {
+      clientId: 'bmz-a-' + Math.random().toString(16).slice(2, 10),
+      reconnectPeriod: 4000,
+      connectTimeout: 12000,
+      clean: true
+    });
+  } catch { $('#status').textContent = 'Offline'; return; }
+  client.on('connect', () => { $('#status').textContent = 'Listening'; client.subscribe(CONFIG.inbox); });
+  client.on('close', () => { $('#status').textContent = 'Reconnecting…'; });
+  client.on('error', () => { $('#status').textContent = 'Reconnecting…'; });
+  client.on('message', (topic, payload) => {
+    if (topic !== CONFIG.inbox) return;
+    let d; try { d = JSON.parse(payload.toString()); } catch { return; }
+    if (!d.s || !d.m) return;
+    addRaw(d.s, d.n || '', d.e || '', d.m, 'in', d.t || Math.floor(Date.now() / 1000));
+    const c = convos.get(d.s);
+    if (c && active !== d.s) c.unread++;
+    beep(); save(); render();
+  });
+}
+
+function addRaw(session, name, email, text, dir, time) {
+  let c = convos.get(session);
+  if (!c) { c = { session, name: '', email: '', msgs: [], last: 0, unread: 0 }; convos.set(session, c); }
+  if (name) c.name = name;
+  if (email) c.email = email;
+  const key = session + '|' + dir + '|' + time + '|' + text;
+  if (seen.has(key)) return;
+  seen.add(key);
+  c.msgs.push({ dir, text, time: time || Math.floor(Date.now() / 1000) });
+  c.msgs.sort((a, b) => a.time - b.time);
+  c.last = Math.max(c.last, time || 0);
+}
+
+function save() {
+  try {
+    const flat = [];
+    for (const c of convos.values())
+      for (const m of c.msgs) flat.push({ s: c.session, n: c.name, e: c.email, dir: m.dir, m: m.text, t: m.time });
+    localStorage.setItem(ARCHIVE, JSON.stringify(flat.slice(-800)));
+  } catch {}
+}
+function loadArchive() {
+  try {
+    const flat = JSON.parse(localStorage.getItem(ARCHIVE) || '[]');
+    for (const r of flat) addRaw(r.s, r.n, r.e, r.m, r.dir, r.t);
+  } catch {}
+}
+
+function beep() {
+  if (!sound) return;
+  try {
+    const a = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    o.connect(g); g.connect(a.destination);
+    const t = a.currentTime;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.12, t + .015);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+    o.start(t); o.stop(t + .22);
+  } catch {}
+}
+function timeOf(t) { return t ? new Date(t * 1000).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }) : ''; }
+
+function render() {
+  const list = [...convos.values()].sort((a, b) => b.last - a.last);
+  $('#count').textContent = list.length;
+  const box = $('#convos');
+  box.innerHTML = '';
+  for (const c of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'convo' + (c.session === active ? ' active' : '');
+    const top = document.createElement('span'); top.className = 'top';
+    const who = document.createElement('span'); who.className = 'who'; who.textContent = c.name || 'Visitor ' + c.session;
+    const time = document.createElement('time'); time.textContent = timeOf(c.last);
+    top.append(who, time);
+    if (c.unread) { const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = c.unread; top.append(badge); }
+    const last = document.createElement('span'); last.className = 'last';
+    const lastMsg = c.msgs[c.msgs.length - 1];
+    last.textContent = (lastMsg && lastMsg.dir === 'out' ? 'You: ' : '') + (lastMsg ? lastMsg.text : '');
+    b.append(top, last);
+    b.onclick = () => { active = c.session; c.unread = 0; $('#app').classList.add('open'); render(); $('#replyText').focus(); };
+    box.append(b);
+  }
+  renderThread();
+  const total = [...convos.values()].reduce((n, c) => n + (c.session === active ? 0 : c.unread), 0);
+  document.title = (total ? '(' + total + ') ' : '') + 'Chat inbox · BrenMZ';
+}
+
+function renderThread() {
+  const c = active ? convos.get(active) : null;
+  $('#who').textContent = c ? (c.name || 'Visitor ' + c.session) : 'No chat selected';
+  const meta = $('#meta');
+  meta.textContent = c ? c.session + ' · ' + c.msgs.length + ' message' + (c.msgs.length === 1 ? '' : 's') : 'Pick a conversation';
+  if (c && c.email) {
+    meta.append(' · ');
+    const a = document.createElement('a');
+    a.href = 'mailto:' + c.email; a.textContent = c.email;
+    meta.append(a);
+  }
+  const msgs = $('#msgs');
+  msgs.innerHTML = '';
+  if (!c) {
+    const p = document.createElement('p'); p.className = 'empty';
+    p.textContent = 'Pick a conversation on the left. New chats pop up here in real time.';
+    msgs.append(p);
+    return;
+  }
+  for (const m of c.msgs) {
+    const b = document.createElement('div'); b.className = 'bubble ' + m.dir;
+    const p = document.createElement('p'); p.textContent = m.text; b.append(p);
+    const t = document.createElement('time'); t.textContent = timeOf(m.time); b.append(t);
+    msgs.append(b);
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+$('#replyForm').onsubmit = e => {
+  e.preventDefault();
+  if (!active) return;
+  const v = $('#replyText').value.trim();
+  if (!v) return;
+  $('#replyText').value = '';
+  const t = Math.floor(Date.now() / 1000);
+  if (client) { try { client.publish(CONFIG.outbox, JSON.stringify({ s: active, m: v, t })); } catch {} }
+  addRaw(active, '', '', v, 'out', t);
+  save(); render();
+};
+$('#replyText').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#replyForm').requestSubmit(); }
+});
+$('#back').onclick = () => { $('#app').classList.remove('open'); render(); };
+$('#soundBtn').onclick = () => {
+  sound = !sound;
+  $('#soundBtn').textContent = sound ? 'Sound on' : 'Sound off';
+  $('#soundBtn').setAttribute('aria-pressed', String(sound));
+  if (sound) beep();
+};
+</script>
+</body>
+</html>
