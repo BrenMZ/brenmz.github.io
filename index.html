@@ -314,8 +314,11 @@ let session=localStorage.getItem('bmz-chat-session');
 if(!session){session=Math.random().toString(36).slice(2,8);localStorage.setItem('bmz-chat-session',session)}
 nameInput.value=localStorage.getItem('bmz-chat-name')||'';emailInput.value=localStorage.getItem('bmz-chat-email')||'';
 const seen=new Set(),pending=[];let client=null,loading=false,connected=false,humanJoined=false;
+const LOG_KEY='bmz-chat-log-v1';let logItems=[],fallbackTimer=null;
+try{logItems=JSON.parse(localStorage.getItem(LOG_KEY)||'[]')||[]}catch(e){logItems=[]}
+function saveLog(){try{localStorage.setItem(LOG_KEY,JSON.stringify(logItems.slice(-60)))}catch(e){}}
 const stamp=t=>t?new Date(t*1000).toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'}):'';
-function add(kind,txt,time){
+function add(kind,txt,time,keep=true){
  const key=kind+'|'+txt;if(kind!=='bot'&&seen.has(key))return;seen.add(key);
  const empty=$('#chatEmpty');if(empty)empty.remove();
  const bubble=document.createElement('div');bubble.className='chat-msg '+kind;
@@ -323,6 +326,7 @@ function add(kind,txt,time){
  const p=document.createElement('p');if(kind==='bot'||kind==='bren')linkify(p,txt);else p.textContent=txt;bubble.append(p);
  const t=stamp(time);if(t){const el=document.createElement('time');el.textContent=t;bubble.append(el)}
  log.append(bubble);log.scrollTop=log.scrollHeight;
+ if(keep){logItems.push({k:kind,m:txt,t:time||0});saveLog()}
  return bubble;
 }
 function linkify(el,text){
@@ -330,6 +334,7 @@ function linkify(el,text){
  while((m=re.exec(text))){if(m.index>last)el.append(text.slice(last,m.index));const a=document.createElement('a');a.href=m[0];a.target='_blank';a.rel='noopener';a.textContent=m[0];el.append(a);last=m.index+m[0].length}
  if(last<text.length)el.append(text.slice(last));
 }
+for(const item of logItems)add(item.k,item.m,item.t,false);
 function beep(freq){
  try{const a=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=freq||880;o.connect(g);g.connect(a.destination);const t=a.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.start(t);o.stop(t+.22)}catch(e){}
 }
@@ -352,7 +357,7 @@ function connect(){
   if(topic!==OUTBOX)return;
   let d;try{d=JSON.parse(payload.toString())}catch(e){return}
   if(d.s!==session)return;
-  add('bren',d.m,d.t);beep(660);humanJoined=true;
+  add('bren',d.m,d.t);beep(660);humanJoined=true;clearTimeout(fallbackTimer);
   document.querySelectorAll('.chat-chips').forEach(e=>e.remove());
   if(panel.hidden)btn.classList.add('unread');
  });
@@ -390,6 +395,10 @@ function botReply(key){
  add('bot',BOT[key]||BOT.fallback,Math.floor(Date.now()/1000));
  showChips();
 }
+function scheduleFallback(t){
+ clearTimeout(fallbackTimer);
+ fallbackTimer=setTimeout(()=>{if(!humanJoined)botReply(intent(t))},7000);
+}
 function showChips(){
  document.querySelectorAll('.chat-chips').forEach(e=>e.remove());
  const row=document.createElement('div');row.className='chat-chips';
@@ -415,6 +424,7 @@ form.onsubmit=e=>{
  localStorage.setItem('bmz-chat-name',name);localStorage.setItem('bmz-chat-email',email);
  const t=Math.floor(Date.now()/1000),msg={s:session,n:name,e:email,m:value,t};
  add('me',value,t);
+ scheduleFallback(value);
  if(client&&connected){try{client.publish(INBOX,JSON.stringify(msg))}catch(e){}}
  else pending.push(msg);
  alertByEmail(name,email,value);
