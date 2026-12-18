@@ -81,10 +81,11 @@ footer a:hover{color:#ff600c}
 
     <div class="done" id="done">
       <h2>Thank you.</h2>
-      <p>Submit it on GitHub and it lands on the portfolio automatically. GitHub asks you to sign in or create a free account first. No account? Email or WhatsApp works too.</p>
+      <p>Press <b>Submit without GitHub</b> - no account needed - and it reaches Bren right away. GitHub, email and WhatsApp are there too if you prefer.</p>
       <blockquote id="preview"></blockquote>
       <div class="done-actions">
-        <a class="primary" id="gh" href="#" target="_blank" rel="noopener">Submit on GitHub ↗</a>
+        <button type="button" class="primary" id="publish">Submit without GitHub</button>
+        <a id="gh" href="#" target="_blank" rel="noopener">Use GitHub instead ↗</a>
         <a id="mail" href="#">Email it</a>
         <a id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
         <button type="button" id="copy">Copy review</button>
@@ -105,8 +106,11 @@ const CONFIG = {
   token: '77ae0c0aed7717480d750b42',
   // The GitHub repository that hosts this site. Reviews are filed as issues there.
   repo: 'BrenMZ/brenmz.github.io',
+  // No-account submissions travel over this MQTT broker into Bren's chat inbox.
+  broker: 'wss://broker.emqx.io:8084/mqtt',
+  mqttSrc: '../vendor/mqtt.min.js',
+  chatInbox: 'brenmz/chat/in-8f3c2a71',
   // Optional: a form endpoint (Google Apps Script, Formspree, …) that accepts JSON.
-  // When empty the review goes through GitHub or the email / WhatsApp handoff.
   endpoint: '',
   email: 'manzanbren@gmail.com',
   whatsapp: '639764274972'
@@ -199,6 +203,7 @@ function show(r, message) {
   $('#mail').href = `mailto:${CONFIG.email}?subject=${encodeURIComponent('Client review from ' + r.name)}&body=${encodeURIComponent(body)}`;
   $('#wa').href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(body)}`;
   $('#gh').href = issueUrl(r);
+  lastReview = r;
 
   if (message) {
     $('#gh').hidden = true;
@@ -215,6 +220,82 @@ function show(r, message) {
     catch { $('#copied').textContent = 'Select the text above and copy it.'; }
   };
 }
+
+let lastReview = null, pendingReview = null, chatClient = null, loadingMqtt = false;
+
+function loadMqtt() {
+  if (chatClient || loadingMqtt) return;
+  loadingMqtt = true;
+  const s = document.createElement('script');
+  s.src = CONFIG.mqttSrc;
+  s.onload = () => {
+    try {
+      chatClient = mqtt.connect(CONFIG.broker, {
+        clientId: 'bmz-review-' + Math.random().toString(16).slice(2, 10),
+        reconnectPeriod: 4000,
+        connectTimeout: 12000,
+        clean: true
+      });
+    } catch { return; }
+    chatClient.on('connect', () => {
+      if (pendingReview && tryPublish(pendingReview)) { pendingReview = null; published(); }
+    });
+    chatClient.on('error', () => {});
+  };
+  s.onerror = () => {
+    loadingMqtt = false;
+    $('#copied').textContent = 'Could not connect. Use Email it or WhatsApp instead.';
+  };
+  document.head.append(s);
+}
+
+function tryPublish(r) {
+  if (!chatClient || !chatClient.connected) return false;
+  try {
+    chatClient.publish(CONFIG.chatInbox, JSON.stringify({
+      s: 'review-' + Date.now().toString(36),
+      n: r.name,
+      e: '',
+      m: 'Review · ' + '★'.repeat(r.rating) + (r.role ? ' · ' + r.role : '') + (r.project ? ' · ' + r.project : '') + '\n“' + r.quote + '”',
+      t: Math.floor(Date.now() / 1000)
+    }));
+    return true;
+  } catch { return false; }
+}
+
+function alertByEmail(r) {
+  try {
+    fetch('https://formsubmit.co/ajax/' + CONFIG.email, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        name: r.name,
+        role: r.role,
+        project: r.project,
+        rating: r.rating + '/5',
+        message: r.quote,
+        source: 'brenmz.github.io review page'
+      })
+    }).catch(() => {});
+  } catch {}
+}
+
+function published() {
+  const b = $('#publish');
+  b.textContent = 'Submitted ✓';
+  b.disabled = true;
+  $('#copied').textContent = 'Got it - your review was sent to Bren.';
+}
+
+$('#publish').onclick = () => {
+  if (!lastReview) return;
+  $('#publish').textContent = 'Sending…';
+  alertByEmail(lastReview);
+  if (tryPublish(lastReview)) { published(); return; }
+  pendingReview = lastReview;
+  $('#copied').textContent = 'Connecting…';
+  loadMqtt();
+};
 </script>
 </body>
 </html>
