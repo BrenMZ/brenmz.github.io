@@ -58,6 +58,7 @@ h1 span{color:#ff600c}
 .empty{margin:auto;color:#8d8580;font-size:14px;text-align:center;max-width:30ch;line-height:1.5}
 .bubble{max-width:78%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .bubble p{margin:0}
+.bubble a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .bubble time{display:block;margin-top:5px;font:10px 'Courier New',monospace;opacity:.55}
 .bubble.in{align-self:flex-start;background:#211b18;border:1px solid #ffffff24;border-bottom-left-radius:4px}
 .bubble.out{align-self:flex-end;background:#ff681d;color:#0a0a0a;border-bottom-right-radius:4px}
@@ -212,6 +213,18 @@ function beep() {
   } catch {}
 }
 function timeOf(t) { return t ? new Date(t * 1000).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }) : ''; }
+function linkify(el, text) {
+  const re = /(https?:\/\/[^\s]+)/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) el.append(text.slice(last, m.index));
+    const a = document.createElement('a');
+    a.href = m[0]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m[0];
+    el.append(a);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) el.append(text.slice(last));
+}
 
 function render() {
   const list = [...convos.values()].sort((a, b) => b.last - a.last);
@@ -260,7 +273,7 @@ function renderThread() {
   }
   for (const m of c.msgs) {
     const b = document.createElement('div'); b.className = 'bubble ' + m.dir;
-    const p = document.createElement('p'); p.textContent = m.text; b.append(p);
+    const p = document.createElement('p'); linkify(p, m.text); b.append(p);
     const t = document.createElement('time'); t.textContent = timeOf(m.time); b.append(t);
     if (m.ai) { const tag = document.createElement('span'); tag.className = 'ai-tag'; tag.textContent = 'AI reply'; b.append(tag); }
     msgs.append(b);

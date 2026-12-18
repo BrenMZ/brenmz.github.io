@@ -71,6 +71,7 @@ footer a:hover{color:#ff600c}
         <label>Role or company <small>(optional)</small><input name="role" autocomplete="organization" placeholder="e.g. Founder, YogaLove"></label>
       </div>
       <label>What did I edit for you? <small>(optional)</small><input name="project" placeholder="e.g. 8 YouTube episodes"></label>
+      <label>Website, channel or social <small>(optional)</small><input name="link" placeholder="https://youtube.com/@yourchannel"></label>
       <label>Rating
         <div class="stars" id="stars" role="group" aria-label="Rating out of 5"></div>
       </label>
@@ -153,6 +154,7 @@ if (!allowed) {
       name: data.name.trim(),
       role: data.role.trim(),
       project: data.project.trim(),
+      link: data.link.trim(),
       rating,
       quote: data.quote.trim(),
       date: new Date().toISOString().slice(0, 10)
@@ -183,6 +185,7 @@ function issueUrl(r) {
     '### Name', r.name,
     '### Role or company', r.role || '_No response_',
     '### Project', r.project || '_No response_',
+    '### Link', r.link || '_No response_',
     '### Rating', String(r.rating),
     '### Review', r.quote
   ].join('\n\n');
@@ -196,10 +199,10 @@ function show(r, message) {
   const preview = $('#preview');
   preview.textContent = '“' + r.quote + '”';
   const cite = document.createElement('cite');
-  cite.textContent = stars + '  ' + who + (r.project ? ' · ' + r.project : '');
+  cite.textContent = stars + '  ' + who + (r.project ? ' · ' + r.project : '') + (r.link ? ' · ' + r.link : '');
   preview.append(cite);
 
-  const body = `Hi Bren,\n\nHere is my review of your work:\n\n${'★'.repeat(r.rating)} (${r.rating}/5)\n“${r.quote}”\n\nName: ${r.name}${r.role ? '\nRole / company: ' + r.role : ''}${r.project ? '\nProject: ' + r.project : ''}\n\nThanks!`;
+  const body = `Hi Bren,\n\nHere is my review of your work:\n\n${'★'.repeat(r.rating)} (${r.rating}/5)\n“${r.quote}”\n\nName: ${r.name}${r.role ? '\nRole / company: ' + r.role : ''}${r.project ? '\nProject: ' + r.project : ''}${r.link ? '\nLink: ' + r.link : ''}\n\nThanks!`;
   $('#mail').href = `mailto:${CONFIG.email}?subject=${encodeURIComponent('Client review from ' + r.name)}&body=${encodeURIComponent(body)}`;
   $('#wa').href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(body)}`;
   $('#gh').href = issueUrl(r);
@@ -256,7 +259,7 @@ function tryPublish(r) {
       s: 'review-' + Date.now().toString(36),
       n: r.name,
       e: '',
-      m: 'Review · ' + '★'.repeat(r.rating) + (r.role ? ' · ' + r.role : '') + (r.project ? ' · ' + r.project : '') + '\n“' + r.quote + '”',
+      m: 'Review · ' + '★'.repeat(r.rating) + (r.role ? ' · ' + r.role : '') + (r.project ? ' · ' + r.project : '') + (r.link ? '\nLink: ' + r.link : '') + '\n“' + r.quote + '”',
       t: Math.floor(Date.now() / 1000)
     }));
     return true;
@@ -272,6 +275,7 @@ function alertByEmail(r) {
         name: r.name,
         role: r.role,
         project: r.project,
+        link: r.link,
         rating: r.rating + '/5',
         message: r.quote,
         source: 'brenmz.github.io review page'

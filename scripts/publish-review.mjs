@@ -22,6 +22,24 @@ const name = clean(field('Name'), 80);
 const quote = String(field('Review') || '').trim().slice(0, 600);
 const rating = Math.max(1, Math.min(5, parseInt(field('Rating'), 10) || 5));
 
+function normalizeUrl(value) {
+  const first = String(value || '').trim().split(/\s+/)[0];
+  if (!first) return '';
+  const candidate = /^https?:\/\//i.test(first) ? first : 'https://' + first;
+  try {
+    const url = new URL(candidate);
+    if (!/^https?:$/.test(url.protocol)) return '';
+    return url.toString().slice(0, 200);
+  } catch { return ''; }
+}
+function labelFor(url) {
+  try {
+    const u = new URL(url);
+    return (u.hostname + u.pathname).replace(/\/$/, '').slice(0, 60);
+  } catch { return 'Website'; }
+}
+const link = normalizeUrl(field('Link'));
+
 if (!name || !quote) {
   console.error('Name and review are required.');
   process.exit(1);
@@ -40,6 +58,7 @@ reviews.unshift({
   project: clean(field('Project'), 120),
   rating,
   quote,
+  ...(link ? { links: [{ label: labelFor(link), url: link }] } : {}),
   date: new Date().toISOString().slice(0, 10)
 });
 fs.writeFileSync('reviews.json', JSON.stringify(reviews, null, 2) + '\n');
