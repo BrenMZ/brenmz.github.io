@@ -1,1 +1,44 @@
-[]
+[
+  {
+    "name": "Purejit",
+    "role": "Short-form editing",
+    "project": "Reels & TikToks",
+    "rating": 5,
+    "quote": "Bren cuts short-form with real intent. He finds the one line that hooks people, keeps the captions readable and knows exactly when to cut. We can hand him raw footage on a Monday and post the clips by Wednesday.",
+    "date": "2026-12-18"
+  },
+  {
+    "name": "Split Screen Reacts",
+    "role": "YouTube reaction editing",
+    "project": "",
+    "rating": 5,
+    "quote": "Reaction videos are all timing, and Bren nailed it. He keeps the reaction and the source clip in sync, cuts the dead air without killing the joke and lets the big moments breathe. Retention went up as soon as he started editing for us.",
+    "links": [
+      { "label": "@SplitScreen-f2f", "url": "https://www.youtube.com/@SplitScreen-f2f" },
+      { "label": "@SpIitTheScreen", "url": "https://www.youtube.com/@SpIitTheScreen" }
+    ],
+    "date": "2026-12-18"
+  },
+  {
+    "name": "Ralph Reacts FC",
+    "role": "Football reaction editing",
+    "project": "",
+    "rating": 5,
+    "quote": "Bren actually understands football. He spots the play that matters, keeps the reaction honest and makes a long match fly by. Captions, sound and pacing are clean every single time.",
+    "links": [
+      { "label": "@RalphReactsFC", "url": "https://www.youtube.com/@RalphReactsFC" }
+    ],
+    "date": "2026-12-18"
+  },
+  {
+    "name": "Jewish Creator",
+    "role": "Podcast short-form editing",
+    "project": "",
+    "rating": 5,
+    "quote": "Bren turns our podcast episodes into shorts that still sound like us. He finds the strongest exchange, keeps the context intact and makes a 45-minute conversation feel like a 30-second story. Reliable, thoughtful and fast.",
+    "links": [
+      { "label": "jewishcreator.com", "url": "https://jewishcreator.com/" }
+    ],
+    "date": "2026-12-18"
+  }
+]
