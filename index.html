@@ -112,6 +112,7 @@ footer span{text-transform:none}
 .top-link{font:11.5px 'Courier New',monospace;text-transform:uppercase;letter-spacing:.08em;color:#a49d99}
 .top-link:hover{color:var(--o)}
 #wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#compare #wipe{max-width:380px;margin:0 auto;aspect-ratio:9/16}
 #reviews .title{margin-bottom:22px}
 .reviews-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
 .review{border:1px solid #ffffff26;border-radius:18px;padding:26px 26px 22px;background:linear-gradient(145deg,#201813,#101010 72%)}
@@ -144,7 +145,7 @@ nav a{transition:background .25s,color .25s}
 <section class="panel" id="work"><div class="title"><h2>Featured work<em>.</em></h2><small>Video editing</small></div><div id="filters"></div><div class="grid" id="projects"></div></section>
 
 <section class="panel split" id="compare"><div><div class="mono" id="compareLabel">Color grading demo</div><h2>Before &amp; after<em>.</em></h2><p id="hint">Slide between the flat original and the finished grade to compare the shadows, highlights and warm tones.</p></div>
-<div><div id="wipe"><div id="after"><img src="media/wolf.webp" alt="Winter hunt with the finished grade"></div><div id="before"><img src="media/wolf-flat.webp" alt=""></div><span>Before</span><span>After</span><i></i><input type="range" min="0" max="100" value="46" aria-label="Before and after divider"></div><button id="pairplay" hidden>▶ Play comparison</button></div></section>
+<div><div id="wipe"><div id="after"><img src="media/portrait-after.webp" alt="Portrait with the finished cinematic grade"></div><div id="before"><img src="media/portrait-before.webp" alt=""></div><span>Before</span><span>After</span><i></i><input type="range" min="0" max="100" value="46" aria-label="Before and after divider"></div><button id="pairplay" hidden>▶ Play comparison</button></div></section>
 <section class="panel" id="design"><div class="title"><h2>Beyond video<em>.</em></h2><small>Graphic design</small></div>
 <div class="designs"><button data-image="wolf"><img loading="lazy" src="media/wolf.webp" alt="Winter hunt"><small>Photo manipulation</small>Winter hunt</button>
 <button data-image="plaza"><img loading="lazy" src="media/plaza.webp" alt="Restaurant poster"><small>Product advertising</small>Restaurant poster</button>
