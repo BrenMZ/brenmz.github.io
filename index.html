@@ -301,10 +301,10 @@ let html=pristine.replace(/(<script type="application\/json" id="settings">)[^]*
 <aside id="chatPanel" aria-label="Chat with Bren" hidden>
 <header class="chat-head"><div><strong>Chat with Bren</strong><small id="chatStatus">Usually replies fast</small></div><button id="chatClose" type="button" aria-label="Close chat">×</button></header>
 <div id="chatLog" class="chat-log" aria-live="polite">
-<div class="chat-empty" id="chatEmpty"><p>Hi! I’m Bren’s assistant. Tell me what you need - a reel, a long-form edit, a thumbnail - or ask about rates and booking. I’ll answer what I can and pass the rest to Bren.</p><label>Your name <small>(optional)</small><input id="chatName" maxlength="40" placeholder="e.g. Maria"></label><label>Your email <small>(optional, for follow-ups)</small><input id="chatEmail" type="email" maxlength="80" placeholder="you@example.com"></label></div>
+<div class="chat-empty" id="chatEmpty"><p>Hi! I’m Bren’s AI assistant. Tell me what you need - a reel, a long-form edit, a thumbnail - or ask about rates and booking. I’ll answer what I can and pass the rest to Bren.</p><label>Your name <small>(optional)</small><input id="chatName" maxlength="40" placeholder="e.g. Maria"></label><label>Your email <small>(optional, for follow-ups)</small><input id="chatEmail" type="email" maxlength="80" placeholder="you@example.com"></label></div>
 </div>
 <form id="chatForm" class="chat-form"><textarea id="chatText" rows="1" maxlength="500" placeholder="Type a message…" aria-label="Message" required></textarea><button type="submit" aria-label="Send message">→</button></form>
-<p class="chat-note">Replies arrive here. For files, invoices or long briefs, use email.</p>
+<p class="chat-note">AI-assisted replies. For files, invoices or long briefs, use email.</p>
 </aside>
 <script>
 (()=>{
@@ -323,6 +323,7 @@ function add(kind,txt,time){
  const p=document.createElement('p');if(kind==='bot'||kind==='bren')linkify(p,txt);else p.textContent=txt;bubble.append(p);
  const t=stamp(time);if(t){const el=document.createElement('time');el.textContent=t;bubble.append(el)}
  log.append(bubble);log.scrollTop=log.scrollHeight;
+ return bubble;
 }
 function linkify(el,text){
  const re=/(https?:\/\/[^\s]+)/g;let last=0,m;
@@ -417,7 +418,6 @@ form.onsubmit=e=>{
  if(client&&connected){try{client.publish(INBOX,JSON.stringify(msg))}catch(e){}}
  else pending.push(msg);
  alertByEmail(name,email,value);
- botReply(intent(value));
 };
 text.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 text.addEventListener('input',()=>{text.style.height='auto';text.style.height=Math.min(110,text.scrollHeight)+'px'});
