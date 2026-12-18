@@ -280,9 +280,15 @@ let html=pristine.replace(/(<script type="application\/json" id="settings">)[^]*
 .chat-empty input:focus{border-color:#ff600c}
 .chat-msg{max-width:86%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .chat-msg p{margin:0}
+.chat-msg a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .chat-msg time{display:block;margin-top:5px;font:10px 'Courier New',monospace;opacity:.55}
 .chat-msg.me{align-self:flex-end;background:#ff681d;color:#0a0a0a;border-bottom-right-radius:4px}
 .chat-msg.bren{align-self:flex-start;background:#201b18;border:1px solid #ffffff24;border-bottom-left-radius:4px}
+.chat-msg.bot{align-self:flex-start;background:#181310;border:1px dashed #ff600c66;border-bottom-left-radius:4px}
+.chat-msg.bot b{display:block;margin-bottom:4px;font:600 10px 'Courier New',monospace;letter-spacing:.08em;text-transform:uppercase;color:#ff8a50}
+.chat-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+.chat-chips button{padding:7px 11px;border-radius:20px;border:1px solid #ff600c66;background:#ff600c14;color:#ffb185;font:600 12px "Segoe UI",Arial;cursor:pointer}
+.chat-chips button:hover{background:#ff600c;color:#080808}
 .chat-form{display:flex;align-items:flex-end;gap:8px;padding:12px;border-top:1px solid #ffffff1f}
 #chatText{flex:1;max-height:110px;min-height:44px;padding:11px 12px;border-radius:12px;border:1px solid #ffffff2b;background:#0a0a0a;color:#fff;font:14px/1.4 "Segoe UI",Arial;resize:none;outline:none}
 #chatText:focus{border-color:#ff600c}
@@ -295,7 +301,7 @@ let html=pristine.replace(/(<script type="application\/json" id="settings">)[^]*
 <aside id="chatPanel" aria-label="Chat with Bren" hidden>
 <header class="chat-head"><div><strong>Chat with Bren</strong><small id="chatStatus">Usually replies fast</small></div><button id="chatClose" type="button" aria-label="Close chat">×</button></header>
 <div id="chatLog" class="chat-log" aria-live="polite">
-<div class="chat-empty" id="chatEmpty"><p>Hey! Tell me what you need - a reel, a long-form edit, a thumbnail. I’ll reply right here.</p><label>Your name <small>(optional)</small><input id="chatName" maxlength="40" placeholder="e.g. Maria"></label><label>Your email <small>(optional, for follow-ups)</small><input id="chatEmail" type="email" maxlength="80" placeholder="you@example.com"></label></div>
+<div class="chat-empty" id="chatEmpty"><p>Hi! I’m Bren’s assistant. Tell me what you need - a reel, a long-form edit, a thumbnail - or ask about rates and booking. I’ll answer what I can and pass the rest to Bren.</p><label>Your name <small>(optional)</small><input id="chatName" maxlength="40" placeholder="e.g. Maria"></label><label>Your email <small>(optional, for follow-ups)</small><input id="chatEmail" type="email" maxlength="80" placeholder="you@example.com"></label></div>
 </div>
 <form id="chatForm" class="chat-form"><textarea id="chatText" rows="1" maxlength="500" placeholder="Type a message…" aria-label="Message" required></textarea><button type="submit" aria-label="Send message">→</button></form>
 <p class="chat-note">Replies arrive here. For files, invoices or long briefs, use email.</p>
@@ -307,15 +313,21 @@ const $=s=>document.querySelector(s),log=$('#chatLog'),panel=$('#chatPanel'),btn
 let session=localStorage.getItem('bmz-chat-session');
 if(!session){session=Math.random().toString(36).slice(2,8);localStorage.setItem('bmz-chat-session',session)}
 nameInput.value=localStorage.getItem('bmz-chat-name')||'';emailInput.value=localStorage.getItem('bmz-chat-email')||'';
-const seen=new Set(),pending=[];let client=null,loading=false,connected=false;
+const seen=new Set(),pending=[];let client=null,loading=false,connected=false,humanJoined=false;
 const stamp=t=>t?new Date(t*1000).toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'}):'';
 function add(kind,txt,time){
- const key=kind+'|'+txt;if(seen.has(key))return;seen.add(key);
+ const key=kind+'|'+txt;if(kind!=='bot'&&seen.has(key))return;seen.add(key);
  const empty=$('#chatEmpty');if(empty)empty.remove();
  const bubble=document.createElement('div');bubble.className='chat-msg '+kind;
- const p=document.createElement('p');p.textContent=txt;bubble.append(p);
+ if(kind==='bot'){const label=document.createElement('b');label.textContent='Bren’s assistant';bubble.append(label)}
+ const p=document.createElement('p');if(kind==='bot'||kind==='bren')linkify(p,txt);else p.textContent=txt;bubble.append(p);
  const t=stamp(time);if(t){const el=document.createElement('time');el.textContent=t;bubble.append(el)}
  log.append(bubble);log.scrollTop=log.scrollHeight;
+}
+function linkify(el,text){
+ const re=/(https?:\/\/[^\s]+)/g;let last=0,m;
+ while((m=re.exec(text))){if(m.index>last)el.append(text.slice(last,m.index));const a=document.createElement('a');a.href=m[0];a.target='_blank';a.rel='noopener';a.textContent=m[0];el.append(a);last=m.index+m[0].length}
+ if(last<text.length)el.append(text.slice(last));
 }
 function beep(freq){
  try{const a=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=freq||880;o.connect(g);g.connect(a.destination);const t=a.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.start(t);o.stop(t+.22)}catch(e){}
@@ -339,12 +351,51 @@ function connect(){
   if(topic!==OUTBOX)return;
   let d;try{d=JSON.parse(payload.toString())}catch(e){return}
   if(d.s!==session)return;
-  add('bren',d.m,d.t);beep(660);
+  add('bren',d.m,d.t);beep(660);humanJoined=true;
+  document.querySelectorAll('.chat-chips').forEach(e=>e.remove());
   if(panel.hidden)btn.classList.add('unread');
  });
 }
 function alertByEmail(name,email,value){
  try{fetch('https://formsubmit.co/ajax/'+OWNER,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({name:name||'Visitor '+session,email:email||'not given',message:value,session,source:'brenmz.github.io chat'})}).catch(()=>{})}catch(e){}
+}
+const BOT={
+ greet:'Hi! I’m Bren’s assistant. I can answer quick questions about editing, rates or booking - or pass you straight to Bren.',
+ rates:'Rates depend on the format and editing level. Monthly packages cover 8 shorts, 16 shorts, 4 long-form videos, or 4 long-form + 12 shorts. Bren quotes per project, so book a free call and he’ll price it: https://cal.com/brenmzbooking/60min',
+ services:'Bren edits short-form (Reels, Shorts, TikToks), YouTube long-form, gaming and Roblox, podcasts, marketing and real-estate videos, and 2D documentaries. He also designs thumbnails as an add-on.',
+ booking:'You can book a 60-minute call with Bren here: https://cal.com/brenmzbooking/60min',
+ turnaround:'Timelines depend on the footage and package, so Bren confirms them before the edit. Standard packages include 1–3 revision rounds.',
+ location:'Bren is in the Philippines (Manila time, UTC+8) and works with clients remotely.',
+ tools:'Bren works in DaVinci Resolve, Premiere Pro and CapCut.',
+ handoff:'Got it - I’ll pass this to Bren. He usually replies within a day, and his reply will show up right here. For a faster answer, book a call: https://cal.com/brenmzbooking/60min',
+ thanks:'You’re welcome! Anything else I can pass to Bren?',
+ fallback:'I’m not sure about that one, so I’ll pass it to Bren. He’ll reply here or by email - you can also book a call: https://cal.com/brenmzbooking/60min'
+};
+function intent(t){
+ const s=t.toLowerCase();
+ if(/(rate|price|pricing|cost|budget|how much|quote|package)/.test(s))return 'rates';
+ if(/(book|call|meeting|schedule|calendar|appointment|available)/.test(s))return 'booking';
+ if(/(how long|turnaround|deadline|revision|delivery|rush)/.test(s))return 'turnaround';
+ if(/(where|location|timezone|time zone|philippines)/.test(s))return 'location';
+ if(/(software|tool|resolve|premiere|capcut|after effects)/.test(s))return 'tools';
+ if(/(human|real person|talk to|owner|bren)/.test(s))return 'handoff';
+ if(/(thank|thanks|salamat)/.test(s))return 'thanks';
+ if(/(service|edit|reel|short|youtube|podcast|gaming|roblox|real estate|documentary|thumbnail|what do you)/.test(s))return 'services';
+ if(/(hi|hello|hey|kumusta)/.test(s))return 'greet';
+ return 'fallback';
+}
+function botReply(key){
+ if(humanJoined)return;
+ add('bot',BOT[key]||BOT.fallback,Math.floor(Date.now()/1000));
+ showChips();
+}
+function showChips(){
+ document.querySelectorAll('.chat-chips').forEach(e=>e.remove());
+ const row=document.createElement('div');row.className='chat-chips';
+ [['Rates','rates'],['Services','services'],['Book a call','booking'],['Talk to Bren','handoff']].forEach(([label,key])=>{
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>botReply(key);row.append(b);
+ });
+ log.append(row);log.scrollTop=log.scrollHeight;
 }
 function open(){
  panel.hidden=false;btn.setAttribute('aria-expanded','true');btn.classList.remove('unread');btn.style.display='none';
@@ -366,6 +417,7 @@ form.onsubmit=e=>{
  if(client&&connected){try{client.publish(INBOX,JSON.stringify(msg))}catch(e){}}
  else pending.push(msg);
  alertByEmail(name,email,value);
+ botReply(intent(value));
 };
 text.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 text.addEventListener('input',()=>{text.style.height='auto';text.style.height=Math.min(110,text.scrollHeight)+'px'});
