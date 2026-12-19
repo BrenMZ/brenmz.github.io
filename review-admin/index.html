@@ -29,6 +29,8 @@ button.primary{background:var(--o);color:#080808;border-color:transparent}
 button.primary:hover{background:#fff}
 button.danger{color:#ff8f66;border-color:#ff600c55}
 button.danger:hover{background:#ff600c;color:#080808}
+button.danger[data-armed="1"]{background:#ff600c;color:#080808;border-color:transparent}
+button.danger[data-armed="1"]:hover{background:#fff}
 input{width:100%;max-width:520px;padding:12px 14px;border-radius:12px;border:1px solid #ffffff2b;background:#0a0a0a;color:#fff;font:14px 'Segoe UI',Arial;outline:none}
 input:focus{border-color:var(--o)}
 .list{display:grid;gap:10px;margin-top:14px}
@@ -103,7 +105,7 @@ const TOKEN_KEY = 'bmz-review-admin-token';
 const API = 'https://api.github.com/repos/' + REPO + '/contents/' + FILE;
 
 const $ = s => document.querySelector(s);
-const status = (msg, kind) => { const el = $('#status'); el.textContent = msg; el.className = kind || ''; };
+const status = (msg, kind) => { const el = $('#status'); el.textContent = msg; el.className = kind || ''; if (kind) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 const token = () => localStorage.getItem(TOKEN_KEY) || '';
 let reviews = [];
 let currentLink = '';
@@ -218,16 +220,24 @@ function textToB64(text) {
 }
 
 function confirmThenRemove(index, button) {
-  if (!token()) return status('Save a GitHub token below first.', 'err');
+  if (!token()) {
+    status('Save a GitHub token below first, or use Via GitHub.', 'err');
+    const input = $('#token');
+    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    input.focus({ preventScroll: true });
+    return;
+  }
   const review = reviews[index];
   if (button.dataset.armed !== '1') {
     button.dataset.armed = '1';
-    button.textContent = 'Confirm?';
-    setTimeout(() => { if (button.isConnected && button.dataset.armed === '1') { button.dataset.armed = ''; button.textContent = 'Remove'; } }, 4000);
+    button.textContent = 'Confirm removal';
+    setTimeout(() => { if (button.isConnected && button.dataset.armed === '1') { button.dataset.armed = ''; button.textContent = 'Remove'; } }, 6000);
     return;
   }
+  button.dataset.armed = '';
+  button.textContent = 'Remove';
   button.disabled = true;
-  removeReview(index, review).catch(err => { button.disabled = false; status(err.message, 'err'); });
+  removeReview(index, review).catch(err => status(err.message, 'err')).finally(() => { button.disabled = false; });
 }
 
 async function removeReview(index, review) {
