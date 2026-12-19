@@ -122,6 +122,7 @@ const CONFIG = {
   token: '09d2ace9b191443c3966',
   broker: 'wss://broker.emqx.io:8084/mqtt',
   inbox: 'brenmz/chat/in-8f3c2a71',
+  reviews: 'brenmz/reviews/pending',
   outbox: 'brenmz/chat/out-5d1e94b6',
   mqttSrc: '../vendor/mqtt.min.js'
 };
@@ -149,24 +150,24 @@ function loadMqtt() {
 function connect() {
   try {
     client = mqtt.connect(CONFIG.broker, {
-      clientId: 'bmz-a-' + Math.random().toString(16).slice(2, 10),
+      clientId: 'bmz-admin-bren',
       reconnectPeriod: 4000,
       connectTimeout: 12000,
-      clean: true
+      clean: false
     });
   } catch { $('#status').textContent = 'Offline'; return; }
-  client.on('connect', () => { $('#status').textContent = 'Listening'; client.subscribe(CONFIG.inbox); });
+  client.on('connect', () => { $('#status').textContent = 'Listening'; client.subscribe([CONFIG.inbox, CONFIG.reviews], { qos: 1 }); });
   client.on('close', () => { $('#status').textContent = 'Reconnecting…'; });
   client.on('error', () => { $('#status').textContent = 'Reconnecting…'; });
   client.on('message', (topic, payload) => {
-    if (topic !== CONFIG.inbox) return;
+    if (topic !== CONFIG.inbox && topic !== CONFIG.reviews) return;
     let d; try { d = JSON.parse(payload.toString()); } catch { return; }
     if (!d.s || !d.m) return;
     addRaw(d.s, d.n || '', d.e || '', d.m, 'in', d.t || Math.floor(Date.now() / 1000));
     const c = convos.get(d.s);
     if (c && active !== d.s) c.unread++;
     beep(); save(); render();
-    aiRespond(d.s);
+    if (topic === CONFIG.inbox) aiRespond(d.s);
   });
 }
 

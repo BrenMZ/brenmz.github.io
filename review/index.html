@@ -131,6 +131,8 @@ const CONFIG = {
   broker: 'wss://broker.emqx.io:8084/mqtt',
   mqttSrc: '../vendor/mqtt.min.js',
   chatInbox: 'brenmz/chat/in-8f3c2a71',
+  // Retained topic: a review waits here on the broker until Bren opens the chat admin.
+  reviewsTopic: 'brenmz/reviews/pending',
   // Optional: a form endpoint (Google Apps Script, Formspree, …) that accepts JSON.
   endpoint: '',
   email: 'manzanbren@gmail.com',
@@ -295,20 +297,20 @@ function loadMqtt() {
 function tryPublish(r) {
   if (!chatClient || !chatClient.connected) return false;
   try {
-    chatClient.publish(CONFIG.chatInbox, JSON.stringify({
+    chatClient.publish(CONFIG.reviewsTopic, JSON.stringify({
       s: 'review-' + Date.now().toString(36),
       n: r.name,
       e: '',
       m: 'Review · ' + '★'.repeat(r.rating) + (r.role ? ' · ' + r.role : '') + (r.project ? ' · ' + r.project : '') + (r.link ? '\nLink: ' + r.link : '') + '\n“' + r.quote + '”',
       t: Math.floor(Date.now() / 1000)
-    }));
+    }), { qos: 1 });
     return true;
   } catch { return false; }
 }
 
-function alertByEmail(r) {
+async function alertByEmail(r) {
   try {
-    fetch('https://formsubmit.co/ajax/' + (CONFIG.formKey || CONFIG.email), {
+    const res = await fetch('https://formsubmit.co/ajax/' + (CONFIG.formKey || CONFIG.email), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
@@ -320,8 +322,9 @@ function alertByEmail(r) {
         message: r.quote,
         source: 'brenmz.github.io review page'
       })
-    }).catch(() => {});
-  } catch {}
+    });
+    return res.ok;
+  } catch { return false; }
 }
 
 function published() {
@@ -331,14 +334,16 @@ function published() {
   $('#copied').textContent = 'Got it - your review was sent to Bren.';
 }
 
-$('#publish').onclick = () => {
-  if (!lastReview) return;
+$('#publish').onclick = async () => {
+  if (!lastReview || $('#publish').disabled) return;
   $('#publish').textContent = 'Sending…';
-  alertByEmail(lastReview);
+  const emailed = alertByEmail(lastReview);
   if (tryPublish(lastReview)) { published(); return; }
   pendingReview = lastReview;
   $('#copied').textContent = 'Connecting…';
   loadMqtt();
+  setTimeout(() => { if (pendingReview) { $('#copied').textContent = 'Could not reach Bren. Use Email it, WhatsApp or Copy review.'; $('#publish').textContent = 'Retry'; } }, 14000);
+  if (await emailed) published();
 };
 
 const mt = document.querySelector('#motionToggle');
