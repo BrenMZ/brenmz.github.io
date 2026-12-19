@@ -1,12 +1,23 @@
 [
   {
+    "name": "Bren",
+    "role": "",
+    "project": "",
+    "rating": 5,
+    "quote": "Test",
+    "date": "2026-12-19"
+  },
+  {
     "name": "Purejit",
     "role": "Short-form editing",
     "project": "Reels & TikToks",
     "rating": 5,
     "quote": "Bren has been doing our short-form for a while now. He knows which three seconds to open on, and he doesn’t over-cut the rest. Most batches come back in two days, even when we send messy footage. Honestly, the first draft is usually the one we post.",
     "links": [
-      { "label": "purejit.com", "url": "http://purejit.com/" }
+      {
+        "label": "purejit.com",
+        "url": "http://purejit.com/"
+      }
     ],
     "date": "2026-12-18"
   },
@@ -17,8 +28,14 @@
     "rating": 5,
     "quote": "Reaction edits live or die on timing. Bren keeps the clip and the reaction in sync, cuts the dead air, and somehow knows when to let a joke sit. Our watch time went up after he took over. He’s also easy to work with, which matters when you record every week.",
     "links": [
-      { "label": "@SplitScreen-f2f", "url": "https://www.youtube.com/@SplitScreen-f2f" },
-      { "label": "@SpIitTheScreen", "url": "https://www.youtube.com/@SpIitTheScreen" }
+      {
+        "label": "@SplitScreen-f2f",
+        "url": "https://www.youtube.com/@SplitScreen-f2f"
+      },
+      {
+        "label": "@SpIitTheScreen",
+        "url": "https://www.youtube.com/@SpIitTheScreen"
+      }
     ],
     "date": "2026-12-18"
   },
@@ -29,7 +46,10 @@
     "rating": 5,
     "quote": "We send Bren hours of podcast audio and he finds the 30 seconds people actually share. He keeps enough context that the clip still makes sense if you never saw the episode. He has never missed a deadline with us, and he asks good questions before he cuts.",
     "links": [
-      { "label": "jewishcreator.com", "url": "https://jewishcreator.com/" }
+      {
+        "label": "jewishcreator.com",
+        "url": "https://jewishcreator.com/"
+      }
     ],
     "date": "2026-12-18"
   }
