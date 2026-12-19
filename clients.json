@@ -2,7 +2,8 @@
   {
     "name": "Split Screen Reacts",
     "status": "current",
-    "url": "https://www.youtube.com/@SplitScreen-f2f"
+    "url": "https://www.youtube.com/@SplitScreen-f2f",
+    "logo": "media/clients/splitscreen.webp"
   },
   {
     "name": "Jewish Creator",
@@ -18,7 +19,9 @@
   },
   {
     "name": "July Social",
-    "status": "past"
+    "status": "past",
+    "url": "https://www.thejulysocial.com/",
+    "logo": "media/clients/july-social.webp"
   },
   {
     "name": "Obskure Media",

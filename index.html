@@ -88,7 +88,10 @@ html{scroll-padding-top:88px}body{overflow-x:clip}header{position:sticky;top:0;z
 .client-grid{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
 .client{display:flex;align-items:center;gap:12px;border:1px solid var(--g-line);border-radius:14px;padding:13px 18px;background:var(--g-bg);font-weight:600;font-size:15px;letter-spacing:-.02em;color:#fff;text-decoration:none;transition:border-color .2s,transform .2s}
 a.client:hover{border-color:#ff600c99;transform:translateY(-2px)}
-.client img{height:26px;width:auto;max-width:110px;object-fit:contain;display:block}
+.client img{height:26px;width:26px;object-fit:contain;display:block;border-radius:6px}
+.clients strong{display:flex;align-items:center;gap:8px}
+.clients strong img{width:18px;height:18px;object-fit:contain;border-radius:4px}
+.review-logo img{width:22px;height:22px;object-fit:contain;border-radius:5px;vertical-align:-6px;margin-right:9px}
 .client.past{opacity:.62}
 .client.past:hover{opacity:1}
 #projects,.designs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px 1.4vw;align-items:start}
@@ -358,7 +361,7 @@ projects.forEach((p,i)=>{let b=card($('#projects'),p.title,String(i+1).padStart(
 $('#wipe input').oninput=e=>$('#wipe').style.setProperty('--pos',e.target.value+'%');
 if(cfg.raw&&cfg.cut){$('#before').innerHTML='';$('#after').innerHTML='';let a=create('video',$('#before')),b=create('video',$('#after'));a.src=cfg.raw;b.src=cfg.cut;for(let v of [a,b])v.muted=v.playsInline=true;$('#compareLabel').textContent='Edit comparison';$('#hint').textContent='Drag the divider to compare the original footage with the finished edit.';let btn=$('#pairplay');btn.hidden=false;function stop(){a.pause();b.pause();btn.textContent='▶ Play comparison'}btn.onclick=async()=>{if(!a.paused)return stop();if(a.ended||b.ended)a.currentTime=0;b.currentTime=a.currentTime;try{await Promise.all([a.play(),b.play()]);btn.textContent='Ⅱ Pause'}catch{stop()}};a.onended=b.onended=stop;a.ontimeupdate=()=>{if(!a.paused&&Math.abs(a.currentTime-b.currentTime)>.15)b.currentTime=a.currentTime}}
 
-function addReview(r){if(!r||!r.quote||!r.quote.trim())return;let text=r.quote.trim();if(addReview.seen.has(text))return;addReview.seen.add(text);$('#reviews').hidden=false;let card=create('div',$('#reviewList'));card.className='review';let rating=Math.max(0,Math.min(5,Math.round(+r.rating||0)));if(rating){let stars=create('div',card);stars.className='stars';stars.textContent='★'.repeat(rating)+'☆'.repeat(5-rating)}create('blockquote',card,'“'+text+'”');let cite=create('cite',card,r.name||'Client');let meta=[r.role,r.project].filter(Boolean).join(' · ');if(meta||(r.links&&r.links.length)){let sub=create('small',cite);if(meta)sub.append(meta);for(let l of (r.links||[])){if(!l||!l.url)continue;if(sub.childNodes.length)sub.append(' · ');let a=create('a',sub,l.label||l.url);a.href=l.url;a.target='_blank';a.rel='noopener'}}}
+function addReview(r){if(!r||!r.quote||!r.quote.trim())return;let text=r.quote.trim();if(addReview.seen.has(text))return;addReview.seen.add(text);$('#reviews').hidden=false;let card=create('div',$('#reviewList'));card.className='review';let rating=Math.max(0,Math.min(5,Math.round(+r.rating||0)));if(rating){let stars=create('div',card);stars.className='stars';stars.textContent='★'.repeat(rating)+'☆'.repeat(5-rating)}create('blockquote',card,'“'+text+'”');let cite=create('cite',card,'');let logoSlot=create('span',cite);logoSlot.className='review-logo';logoSlot.dataset.client=r.name||'';cite.append(r.name||'Client');fillClientLogos();let meta=[r.role,r.project].filter(Boolean).join(' · ');if(meta||(r.links&&r.links.length)){let sub=create('small',cite);if(meta)sub.append(meta);for(let l of (r.links||[])){if(!l||!l.url)continue;if(sub.childNodes.length)sub.append(' · ');let a=create('a',sub,l.label||l.url);a.href=l.url;a.target='_blank';a.rel='noopener'}}}
 addReview.seen=new Set();
 for(let item of (cfg.quotes||'').split('\n')){let [who,...words]=item.split('|');if(who.trim()&&words.join('').trim())addReview({name:who.trim(),quote:words.join('|').trim()})}
 function addClient(c, parent) {
@@ -371,9 +374,32 @@ function addClient(c, parent) {
   el.append(name);
   parent.append(el);
 }
+let clientsData = [];
+function clientLogoFor(name) {
+  const n = String(name || '').toLowerCase().trim();
+  if (!n) return '';
+  for (const c of clientsData) {
+    if (!c.logo) continue;
+    const full = String(c.name || '').toLowerCase();
+    if (full === n || full.split(' / ').some(part => part.trim() === n)) return c.logo;
+  }
+  return '';
+}
+function fillClientLogos() {
+  document.querySelectorAll('.review-logo').forEach(slot => {
+    if (slot.dataset.done) return;
+    const logo = clientLogoFor(slot.dataset.client);
+    if (!logo) return;
+    slot.dataset.done = '1';
+    const img = document.createElement('img');
+    img.src = logo; img.alt = ''; img.loading = 'lazy';
+    slot.append(img);
+  });
+}
 function loadClients() {
   fetch('clients.json?v=' + Date.now()).then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
     if (!Array.isArray(list)) return;
+    clientsData = list;
     const currentGrid = $('#currentClients'), pastGrid = $('#pastClients');
     if (!currentGrid || !pastGrid) return;
     currentGrid.innerHTML = ''; pastGrid.innerHTML = '';
@@ -381,8 +407,16 @@ function loadClients() {
     $('#currentGroup').hidden = !currentGrid.children.length;
     $('#pastGroup').hidden = !pastGrid.children.length;
     const strip = document.querySelector('.clients');
-    const names = list.filter(c => c.status === 'past').slice(0, 4).map(c => c.name);
-    if (strip && names.length) strip.querySelectorAll('strong').forEach((s, i) => { s.textContent = names[i] || ''; s.hidden = !names[i]; });
+    if (strip) {
+      strip.querySelectorAll('strong').forEach(s => s.remove());
+      for (const c of list.filter(c => c.status === 'past').slice(0, 4)) {
+        const s = document.createElement('strong');
+        if (c.logo) { const img = document.createElement('img'); img.src = c.logo; img.alt = ''; img.loading = 'lazy'; s.append(img); }
+        s.append(c.name || '');
+        strip.append(s);
+      }
+    }
+    fillClientLogos();
   });
 }
 loadClients();
