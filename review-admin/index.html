@@ -99,6 +99,18 @@ textarea{resize:vertical;min-height:80px}
   </section>
 
   <section class="card">
+    <h2>Clients</h2>
+    <p>These fill the Clients section on the site. Move someone between current and past, or remove them. Needs the GitHub token below, or a removal request via GitHub.</p>
+    <div id="clientAdmin"></div>
+    <div class="form" style="margin-top:16px">
+      <label>Name<input id="clientName" maxlength="80" placeholder="e.g. July Social"></label>
+      <label>Website<input id="clientUrl" maxlength="200" placeholder="https://... (optional)"></label>
+      <label class="wide">Logo URL<input id="clientLogo" maxlength="300" placeholder="https://... or media/clients/logo.webp (optional)"></label>
+    </div>
+    <button id="addClientBtn" class="primary" type="button">Add client</button>
+  </section>
+
+  <section class="card">
     <h2>GitHub access</h2>
     <p>Removing a review rewrites <b>reviews.json</b> in your repo, so the page needs a GitHub token. Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for <b>brenmz.github.io</b> with <b>Contents: Read and write</b>. The token is stored in this browser only and never sent anywhere except api.github.com.</p>
     <p>No token handy? Use <b>Via GitHub</b> on a review instead: it opens a prefilled issue, and since the repo's workflow only acts on issues you open as the owner, submitting it removes the review without any setup.</p>
@@ -122,7 +134,7 @@ const FILE_PATH = '../' + FILE;
 const REVIEW_TOKEN = '77ae0c0aed7717480d750b42';
 const REVIEW_BASE = 'https://brenmz.github.io/review/';
 const TOKEN_KEY = 'bmz-review-admin-token';
-const API = 'https://api.github.com/repos/' + REPO + '/contents/' + FILE;
+const apiFor = file => 'https://api.github.com/repos/' + REPO + '/contents/' + file;
 
 const $ = s => document.querySelector(s);
 const status = (msg, kind) => { const el = $('#status'); el.textContent = msg; el.className = kind || ''; if (kind) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
@@ -260,46 +272,48 @@ function confirmThenRemove(index, button) {
   removeReview(index, review).catch(err => status(err.message, 'err')).finally(() => { button.disabled = false; });
 }
 
-async function githubSave(message, mutate) {
+async function githubSave(fileName, message, mutate) {
   if (!token()) throw new Error('Save a GitHub token first.');
+  const api = apiFor(fileName);
   const headers = { Authorization: 'Bearer ' + token(), Accept: 'application/vnd.github+json' };
   for (let attempt = 0; attempt < 2; attempt++) {
-    const current = await fetch(API + '?ref=' + encodeURIComponent(BRANCH), { headers, cache: 'no-store' });
+    const current = await fetch(api + '?ref=' + encodeURIComponent(BRANCH), { headers, cache: 'no-store' });
     if (current.status === 401) throw new Error('GitHub rejected the token. Check it and save it again.');
-    if (current.status === 404) throw new Error('Token has no access to ' + REPO + '. Check the repository scope.');
-    if (!current.ok) throw new Error('GitHub ' + current.status + ' while reading reviews.json.');
-    const file = await current.json();
-    const list = JSON.parse(b64ToText(file.content).replace(/^\uFEFF/, '') || '[]');
+    let file = null;
+    if (current.status === 404) file = { content: '', sha: undefined };
+    else if (!current.ok) throw new Error('GitHub ' + current.status + ' while reading ' + fileName + '.');
+    else file = await current.json();
+    const list = JSON.parse(b64ToText(file.content || '').replace(/^\uFEFF/, '') || '[]');
     const next = mutate(list);
-    const put = await fetch(API, {
+    const put = await fetch(api, {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message,
         content: textToB64(JSON.stringify(next, null, 2) + '\n'),
-        sha: file.sha,
+        ...(file.sha ? { sha: file.sha } : {}),
         branch: BRANCH
       })
     });
     if (put.status === 409 && attempt === 0) continue;
     if (put.status === 401) throw new Error('GitHub rejected the token. Check it and save it again.');
     if (put.status === 403) throw new Error('The token is not allowed to write contents in ' + REPO + '.');
+    if (put.status === 404) throw new Error('Token has no access to ' + REPO + '. Check the repository scope.');
     if (!put.ok) throw new Error('GitHub ' + put.status + ' while saving. ' + ((await put.json().catch(() => ({}))).message || ''));
-    reviews = next;
-    render();
     return next;
   }
-  throw new Error('reviews.json changed while saving. Try again.');
+  throw new Error(fileName + ' changed while saving. Try again.');
 }
 
 async function removeReview(index, review) {
   status('Removing\u2026');
   const name = review.name, quote = review.quote;
-  await githubSave('Remove review from ' + (name || 'client'), list => {
+  reviews = await githubSave('reviews.json', 'Remove review from ' + (name || 'client'), list => {
     const next = list.filter(r => !(r.name === name && r.quote === quote));
     if (next.length === list.length) throw new Error('That review is no longer in reviews.json.');
     return next;
   });
+  render();
   status('Removed. brenmz.github.io updates in about a minute.', 'ok');
 }
 
@@ -327,10 +341,11 @@ $('#addReview').onclick = async () => {
   };
   status('Publishing\u2026');
   try {
-    await githubSave('Add review from ' + name, list => {
+    reviews = await githubSave('reviews.json', 'Add review from ' + name, list => {
       if (list.some(r => r.name === name && r.quote === quote)) throw new Error('That review is already published.');
       return [entry, ...list];
     });
+    render();
     ['newName', 'newRole', 'newProject', 'newLink', 'newQuote'].forEach(id => $('#' + id).value = '');
     status('Published. brenmz.github.io updates in about a minute.', 'ok');
   } catch (err) {
@@ -338,10 +353,90 @@ $('#addReview').onclick = async () => {
   }
 };
 
+const CLIENTS_FILE = 'clients.json';
+let clients = [];
+function renderClients() {
+  const box = $('#clientAdmin');
+  box.innerHTML = '';
+  if (!clients.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No clients yet.'; box.append(p); return; }
+  for (const statusName of ['current', 'past']) {
+    const entries = clients.map((c, i) => ({ c, i })).filter(({ c }) => (c.status || 'past') === statusName);
+    if (!entries.length) continue;
+    const label = document.createElement('div');
+    label.className = 'meta';
+    label.style.margin = '12px 0 8px';
+    label.textContent = statusName === 'current' ? 'Current' : 'Past';
+    box.append(label);
+    for (const { c } of entries) {
+      const item = document.createElement('div');
+      item.className = 'item';
+      const info = document.createElement('div');
+      const who = document.createElement('div'); who.className = 'who'; who.textContent = c.name || 'Client'; info.append(who);
+      const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = [c.url, c.logo].filter(Boolean).join(' \u00B7 ').slice(0, 80); info.append(meta);
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const move = document.createElement('button'); move.type = 'button'; move.textContent = statusName === 'current' ? 'Move to past' : 'Move to current';
+      move.onclick = () => saveClients('Move ' + c.name + ' to ' + (statusName === 'current' ? 'past' : 'current'), list => {
+        const at = list.findIndex(x => x.name === c.name);
+        if (at < 0) throw new Error('That client is no longer in clients.json.');
+        list[at] = { ...list[at], status: statusName === 'current' ? 'past' : 'current' };
+        return list;
+      });
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'danger'; rm.textContent = 'Remove';
+      rm.onclick = () => saveClients('Remove client ' + c.name, list => {
+        const next = list.filter(x => x.name !== c.name);
+        if (next.length === list.length) throw new Error('That client is no longer in clients.json.');
+        return next;
+      });
+      acts.append(move, rm);
+      item.append(info, acts);
+      box.append(item);
+    }
+  }
+}
+async function saveClients(message, mutate) {
+  if (!token()) {
+    status('Save a GitHub token below first.', 'err');
+    const input = $('#token');
+    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    input.focus({ preventScroll: true });
+    return false;
+  }
+  status('Saving\u2026');
+  try {
+    clients = await githubSave(CLIENTS_FILE, message, mutate);
+    renderClients();
+    status('Saved. brenmz.github.io updates in about a minute.', 'ok');
+    return true;
+  } catch (err) {
+    status(err.message, 'err');
+    return false;
+  }
+}
+$('#addClientBtn').onclick = async () => {
+  const name = $('#clientName').value.trim();
+  if (!name) return status('A client name is required.', 'err');
+  const url = $('#clientUrl').value.trim();
+  const logo = $('#clientLogo').value.trim();
+  const ok = await saveClients('Add client ' + name, list => {
+    if (list.some(c => c.name === name)) throw new Error('That client is already listed.');
+    return [{ name, status: 'current', ...(url ? { url: /^https?:\/\//i.test(url) ? url : 'https://' + url } : {}), ...(logo ? { logo } : {}) }, ...list];
+  });
+  if (ok) ['clientName', 'clientUrl', 'clientLogo'].forEach(id => $('#' + id).value = '');
+};
+async function loadClients() {
+  try {
+    const res = await fetch('../' + CLIENTS_FILE + '?v=' + Date.now(), { cache: 'no-store' });
+    const data = await res.json();
+    clients = Array.isArray(data) ? data : [];
+  } catch { clients = []; }
+  renderClients();
+}
+
 $('#reload').onclick = loadReviews;
 paintToken();
 render();
 loadReviews();
+loadClients();
 })();
 </script>
 </body>

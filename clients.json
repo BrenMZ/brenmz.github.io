@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Split Screen Reacts",
+    "status": "current",
+    "url": "https://www.youtube.com/@SplitScreen-f2f"
+  },
+  {
+    "name": "Jewish Creator",
+    "status": "current",
+    "url": "https://jewishcreator.com/",
+    "logo": "media/clients/jewish-creator.webp"
+  },
+  {
+    "name": "Purejit / Muxue Global",
+    "status": "past",
+    "url": "https://purejit.com/",
+    "logo": "media/clients/purejit.webp"
+  },
+  {
+    "name": "July Social",
+    "status": "past"
+  },
+  {
+    "name": "Obskure Media",
+    "status": "past"
+  }
+]
