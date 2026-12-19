@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#080808">
+<title>Review admin - BrenMZ</title>
+<style>
+*{box-sizing:border-box}
+:root{--o:#ff600c;--line:rgba(255,255,255,.15);--card:rgba(255,255,255,.045)}
+body{margin:0;min-height:100vh;background:#070707 radial-gradient(ellipse 69% 760px at -10% 275px,#b13c05 0%,#732303 27%,#391305 48%,#170b06 70%,transparent 98%) no-repeat;color:#fff;font:16px "Segoe UI",Arial,sans-serif}
+header,main{width:min(880px,92%);margin:auto}
+header{display:flex;align-items:center;gap:16px;height:80px;border-bottom:1px solid var(--line)}
+.brand{font-weight:1000;font-size:22px;letter-spacing:-1.3px}
+.brand i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--o);margin-left:4px}
+header small{font:600 11px 'Courier New',monospace;letter-spacing:.14em;text-transform:uppercase;color:#cfc7c2}
+main{padding:34px 0 70px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;margin-top:20px}
+h2{margin:0 0 6px;font-size:23px;letter-spacing:-.03em}
+p{margin:0 0 14px;color:#c9c1bc;font-size:14.5px;line-height:1.5;max-width:64ch}
+p b{color:#fff}
+a{color:var(--o)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+code{flex:1;min-width:220px;background:#000;border:1px solid #333;border-radius:10px;padding:12px 14px;font:13px 'Courier New',monospace;color:#ffb185;overflow-wrap:anywhere}
+button{font:600 13px "Segoe UI",Arial;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:30px;padding:10px 16px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+button:hover{background:#fff;color:#080808}
+button.primary{background:var(--o);color:#080808;border-color:transparent}
+button.primary:hover{background:#fff}
+button.danger{color:#ff8f66;border-color:#ff600c55}
+button.danger:hover{background:#ff600c;color:#080808}
+input{width:100%;max-width:520px;padding:12px 14px;border-radius:12px;border:1px solid #ffffff2b;background:#0a0a0a;color:#fff;font:14px 'Segoe UI',Arial;outline:none}
+input:focus{border-color:var(--o)}
+.list{display:grid;gap:10px;margin-top:14px}
+.item{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;border:1px solid #ffffff1c;border-radius:14px;padding:14px 16px;background:#0f0d0c}
+.item .who{font-weight:700;font-size:15px}
+.item .meta{font:12px 'Courier New',monospace;color:#b9b1ac;margin-top:2px}
+.item blockquote{margin:8px 0 0;color:#d9d2ce;font-size:13.5px;line-height:1.45;max-width:60ch}
+.item .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0}
+.empty{color:#a49d99;font-size:14px;margin-top:12px}
+#status{min-height:22px;margin-top:18px;font-size:14px}
+#status.ok{color:#8fe38f}
+#status.err{color:#ff8f66}
+#tokenState{font:12px 'Courier New',monospace;color:#b9b1ac;margin:12px 0 0}
+@media(max-width:620px){.item{flex-direction:column}.item .acts{flex-direction:row;align-items:center}}
+</style>
+</head>
+<body>
+<header><span class="brand">BMZ<i></i></span><small>Review admin</small></header>
+<main>
+  <section class="card">
+    <h2>Client review link</h2>
+    <p>Links expire: after the time below the review page refuses to open. Generate one right before you send it. Anyone without a valid key sees just "This link is private."</p>
+    <div class="row">
+      <input id="hours" type="number" min="1" max="720" value="24" style="max-width:90px">
+      <span style="color:#c9c1bc;font-size:14px">hours</span>
+      <button id="generate" class="primary" type="button">Generate link</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <code id="reviewLink">Generate a link first.</code>
+      <button id="copyLink" type="button">Copy</button>
+      <button id="openLink" type="button">Open</button>
+    </div>
+    <p id="expiresAt" style="margin:10px 0 0;font:12px 'Courier New',monospace;color:#b9b1ac"></p>
+    <p style="margin:16px 0 0">The permanent link <code id="permanentLink" style="display:inline;padding:2px 6px;font-size:12px;min-width:0"></code> never expires - avoid sharing it.</p>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2>Published reviews <span id="count" style="color:#b9b1ac;font-weight:400"></span></h2>
+      <button id="reload" type="button">Reload</button>
+    </div>
+    <div id="list" class="list"></div>
+    <p class="empty" id="empty" hidden>No reviews published.</p>
+  </section>
+
+  <section class="card">
+    <h2>GitHub access</h2>
+    <p>Removing a review rewrites <b>reviews.json</b> in your repo, so the page needs a GitHub token. Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for <b>brenmz.github.io</b> with <b>Contents: Read and write</b>. The token is stored in this browser only and never sent anywhere except api.github.com.</p>
+    <div class="row">
+      <input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
+      <button id="saveToken" class="primary" type="button">Save token</button>
+      <button id="forgetToken" type="button">Forget token</button>
+    </div>
+    <p id="tokenState"></p>
+  </section>
+
+  <p id="status" role="status"></p>
+</main>
+
+<script>
+(() => {
+const REPO = 'BrenMZ/brenmz.github.io';
+const BRANCH = 'main';
+const FILE = 'reviews.json';
+const FILE_PATH = '../' + FILE;
+const REVIEW_TOKEN = '77ae0c0aed7717480d750b42';
+const REVIEW_BASE = 'https://brenmz.github.io/review/';
+const TOKEN_KEY = 'bmz-review-admin-token';
+const API = 'https://api.github.com/repos/' + REPO + '/contents/' + FILE;
+
+const $ = s => document.querySelector(s);
+const status = (msg, kind) => { const el = $('#status'); el.textContent = msg; el.className = kind || ''; };
+const token = () => localStorage.getItem(TOKEN_KEY) || '';
+let reviews = [];
+let currentLink = '';
+
+function sign(value) {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+  return (hash >>> 0).toString(36);
+}
+function generateLink() {
+  const hours = Math.min(720, Math.max(1, Number($('#hours').value) || 24));
+  const expiry = Math.floor(Date.now() / 1000) + Math.round(hours * 3600);
+  currentLink = REVIEW_BASE + '?k=' + REVIEW_TOKEN + '.' + expiry + '.' + sign(REVIEW_TOKEN + '.' + expiry);
+  $('#reviewLink').textContent = currentLink;
+  $('#expiresAt').textContent = 'Expires ' + new Date(expiry * 1000).toLocaleString();
+  return currentLink;
+}
+
+$('#permanentLink').textContent = REVIEW_BASE + '?k=' + REVIEW_TOKEN;
+$('#generate').onclick = () => { generateLink(); status('Link generated.', 'ok'); };
+$('#copyLink').onclick = async () => {
+  if (!currentLink) return status('Generate a link first.', 'err');
+  try { await navigator.clipboard.writeText(currentLink); status('Link copied.', 'ok'); }
+  catch { status('Copy failed - select the link text and copy it manually.', 'err'); }
+};
+$('#openLink').onclick = () => window.open(currentLink || generateLink(), '_blank', 'noopener');
+
+function paintToken() {
+  $('#tokenState').textContent = token() ? 'Token saved in this browser.' : 'No token saved yet.';
+  $('#token').value = '';
+}
+$('#saveToken').onclick = () => {
+  const value = $('#token').value.trim();
+  if (!value) return status('Paste a token first.', 'err');
+  localStorage.setItem(TOKEN_KEY, value);
+  paintToken();
+  status('Token saved. You can remove reviews now.', 'ok');
+};
+$('#forgetToken').onclick = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  paintToken();
+  status('Token removed from this browser.');
+};
+
+function render() {
+  const list = $('#list');
+  list.innerHTML = '';
+  $('#count').textContent = reviews.length ? '(' + reviews.length + ')' : '';
+  $('#empty').hidden = reviews.length > 0;
+  reviews.forEach((r, index) => {
+    const item = document.createElement('div');
+    item.className = 'item';
+    const info = document.createElement('div');
+    const who = document.createElement('div');
+    who.className = 'who';
+    who.textContent = r.name || 'Client';
+    info.append(who);
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = [r.rating ? r.rating + '/5' : '', r.role, r.project, r.date].filter(Boolean).join(' · ');
+    info.append(meta);
+    const quote = document.createElement('blockquote');
+    quote.textContent = '\u201C' + (r.quote || '').trim() + '\u201D';
+    info.append(quote);
+    const acts = document.createElement('div');
+    acts.className = 'acts';
+    const remove = document.createElement('button');
+    remove.className = 'danger';
+    remove.type = 'button';
+    remove.textContent = 'Remove';
+    remove.onclick = () => confirmThenRemove(index, remove);
+    acts.append(remove);
+    item.append(info, acts);
+    list.append(item);
+  });
+}
+
+async function loadReviews() {
+  try {
+    const res = await fetch(FILE_PATH + '?v=' + Date.now(), { cache: 'no-store' });
+    const data = await res.json();
+    reviews = Array.isArray(data) ? data : [];
+    render();
+  } catch {
+    status('Could not load reviews.json.', 'err');
+  }
+}
+
+function b64ToText(b64) {
+  const bytes = Uint8Array.from(atob(b64.replace(/\s+/g, '')), c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+function textToB64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+function confirmThenRemove(index, button) {
+  if (!token()) return status('Save a GitHub token below first.', 'err');
+  const review = reviews[index];
+  if (button.dataset.armed !== '1') {
+    button.dataset.armed = '1';
+    button.textContent = 'Confirm?';
+    setTimeout(() => { if (button.isConnected && button.dataset.armed === '1') { button.dataset.armed = ''; button.textContent = 'Remove'; } }, 4000);
+    return;
+  }
+  button.disabled = true;
+  removeReview(index, review).catch(err => { button.disabled = false; status(err.message, 'err'); });
+}
+
+async function removeReview(index, review) {
+  status('Removing\u2026');
+  const headers = { Authorization: 'Bearer ' + token(), Accept: 'application/vnd.github+json' };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const current = await fetch(API + '?ref=' + encodeURIComponent(BRANCH), { headers, cache: 'no-store' });
+    if (current.status === 401) throw new Error('GitHub rejected the token. Check it and save it again.');
+    if (current.status === 404) throw new Error('Token has no access to ' + REPO + '. Check the repository scope.');
+    if (!current.ok) throw new Error('GitHub ' + current.status + ' while reading reviews.json.');
+    const file = await current.json();
+    const list = JSON.parse(b64ToText(file.content).replace(/^\uFEFF/, '') || '[]');
+    const name = review.name, quote = review.quote;
+    const next = list.filter(r => !(r.name === name && r.quote === quote));
+    if (next.length === list.length) throw new Error('That review is no longer in reviews.json.');
+    const put = await fetch(API, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: 'Remove review from ' + (name || 'client'),
+        content: textToB64(JSON.stringify(next, null, 2) + '\n'),
+        sha: file.sha,
+        branch: BRANCH
+      })
+    });
+    if (put.status === 409 && attempt === 0) continue;
+    if (put.status === 401) throw new Error('GitHub rejected the token. Check it and save it again.');
+    if (put.status === 403) throw new Error('The token is not allowed to write contents in ' + REPO + '.');
+    if (!put.ok) throw new Error('GitHub ' + put.status + ' while saving. ' + ((await put.json().catch(() => ({}))).message || ''));
+    reviews = next;
+    render();
+    status('Removed. brenmz.github.io updates in about a minute.', 'ok');
+    return;
+  }
+}
+
+$('#reload').onclick = loadReviews;
+paintToken();
+render();
+loadReviews();
+})();
+</script>
+</body>
+</html>

@@ -138,13 +138,31 @@ const CONFIG = {
 };
 
 const $ = s => document.querySelector(s);
-const allowed = new URLSearchParams(location.search).get('k') === CONFIG.token;
+function sign(value) {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+  return (hash >>> 0).toString(36);
+}
+const rawKey = new URLSearchParams(location.search).get('k') || '';
+const [, expiry, signature] = rawKey.split('.');
+let allowed = rawKey === CONFIG.token;
+let expired = false;
+if (!allowed && expiry && signature && rawKey.startsWith(CONFIG.token + '.')) {
+  if (signature === sign(CONFIG.token + '.' + expiry)) {
+    if (Date.now() / 1000 <= Number(expiry)) allowed = true;
+    else expired = true;
+  }
+}
 const form = $('#form');
 let rating = 5;
 
 if (!allowed) {
   form.closest('.card').style.display = 'none';
   $('#denied').classList.add('show');
+  if (expired) {
+    $('#denied h2').textContent = 'This link expired.';
+    $('#denied p').textContent = 'Review links stay open for a limited time. Ask Bren for a fresh one.';
+  }
 } else {
   const stars = $('#stars');
   for (let n = 1; n <= 5; n++) {
