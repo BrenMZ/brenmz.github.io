@@ -31,8 +31,9 @@ button.danger{color:#ff8f66;border-color:#ff600c55}
 button.danger:hover{background:#ff600c;color:#080808}
 button.danger[data-armed="1"]{background:#ff600c;color:#080808;border-color:transparent}
 button.danger[data-armed="1"]:hover{background:#fff}
-input{width:100%;max-width:520px;padding:12px 14px;border-radius:12px;border:1px solid #ffffff2b;background:#0a0a0a;color:#fff;font:14px 'Segoe UI',Arial;outline:none}
-input:focus{border-color:var(--o)}
+input,select,textarea{width:100%;max-width:520px;padding:12px 14px;border-radius:12px;border:1px solid #ffffff2b;background:#0a0a0a;color:#fff;font:14px 'Segoe UI',Arial;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--o)}
+textarea{resize:vertical;min-height:80px}
 .list{display:grid;gap:10px;margin-top:14px}
 .item{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;border:1px solid #ffffff1c;border-radius:14px;padding:14px 16px;background:#0f0d0c}
 .item .who{font-weight:700;font-size:15px}
@@ -41,6 +42,11 @@ input:focus{border-color:var(--o)}
 .item .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0}
 .ghlink{font:600 12px "Segoe UI",Arial;color:#b9b1ac;text-decoration:none;border-bottom:1px solid #ffffff40;padding-bottom:2px;white-space:nowrap}
 .ghlink:hover{color:var(--o);border-color:var(--o)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 16px}
+.form label{display:flex;flex-direction:column;gap:6px;font:600 12px "Segoe UI",Arial;color:#cfc7c2}
+.form .wide{grid-column:1/-1}
+.form input,.form select,.form textarea{max-width:none}
+@media(max-width:620px){.form{grid-template-columns:1fr}}
 .empty{color:#a49d99;font-size:14px;margin-top:12px}
 #status{min-height:22px;margin-top:18px;font-size:14px}
 #status.ok{color:#8fe38f}
@@ -76,6 +82,20 @@ input:focus{border-color:var(--o)}
     </div>
     <div id="list" class="list"></div>
     <p class="empty" id="empty" hidden>No reviews published.</p>
+  </section>
+
+  <section class="card">
+    <h2>Add a review</h2>
+    <p>Paste what a client sent you (inbox, email, WhatsApp) and publish it here. Needs the GitHub token below.</p>
+    <div class="form">
+      <label>Name<input id="newName" maxlength="80" placeholder="e.g. Maria Santos"></label>
+      <label>Rating<select id="newRating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+      <label>Role or company<input id="newRole" maxlength="100" placeholder="e.g. Founder, YogaLove"></label>
+      <label>Project<input id="newProject" maxlength="120" placeholder="e.g. 8 YouTube episodes"></label>
+      <label>Link<input id="newLink" maxlength="200" placeholder="https://youtube.com/@yourchannel"></label>
+      <label class="wide">Review<textarea id="newQuote" rows="3" maxlength="600" placeholder="The review text..."></textarea></label>
+    </div>
+    <button id="addReview" class="primary" type="button">Publish review</button>
   </section>
 
   <section class="card">
@@ -240,8 +260,8 @@ function confirmThenRemove(index, button) {
   removeReview(index, review).catch(err => status(err.message, 'err')).finally(() => { button.disabled = false; });
 }
 
-async function removeReview(index, review) {
-  status('Removing\u2026');
+async function githubSave(message, mutate) {
+  if (!token()) throw new Error('Save a GitHub token first.');
   const headers = { Authorization: 'Bearer ' + token(), Accept: 'application/vnd.github+json' };
   for (let attempt = 0; attempt < 2; attempt++) {
     const current = await fetch(API + '?ref=' + encodeURIComponent(BRANCH), { headers, cache: 'no-store' });
@@ -250,14 +270,12 @@ async function removeReview(index, review) {
     if (!current.ok) throw new Error('GitHub ' + current.status + ' while reading reviews.json.');
     const file = await current.json();
     const list = JSON.parse(b64ToText(file.content).replace(/^\uFEFF/, '') || '[]');
-    const name = review.name, quote = review.quote;
-    const next = list.filter(r => !(r.name === name && r.quote === quote));
-    if (next.length === list.length) throw new Error('That review is no longer in reviews.json.');
+    const next = mutate(list);
     const put = await fetch(API, {
       method: 'PUT',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        message: 'Remove review from ' + (name || 'client'),
+        message,
         content: textToB64(JSON.stringify(next, null, 2) + '\n'),
         sha: file.sha,
         branch: BRANCH
@@ -269,10 +287,56 @@ async function removeReview(index, review) {
     if (!put.ok) throw new Error('GitHub ' + put.status + ' while saving. ' + ((await put.json().catch(() => ({}))).message || ''));
     reviews = next;
     render();
-    status('Removed. brenmz.github.io updates in about a minute.', 'ok');
+    return next;
+  }
+  throw new Error('reviews.json changed while saving. Try again.');
+}
+
+async function removeReview(index, review) {
+  status('Removing\u2026');
+  const name = review.name, quote = review.quote;
+  await githubSave('Remove review from ' + (name || 'client'), list => {
+    const next = list.filter(r => !(r.name === name && r.quote === quote));
+    if (next.length === list.length) throw new Error('That review is no longer in reviews.json.');
+    return next;
+  });
+  status('Removed. brenmz.github.io updates in about a minute.', 'ok');
+}
+
+$('#addReview').onclick = async () => {
+  const name = $('#newName').value.trim();
+  const quote = $('#newQuote').value.trim();
+  const url = $('#newLink').value.trim();
+  if (!name || !quote) return status('Name and review text are required.', 'err');
+  if (!token()) {
+    status('Save a GitHub token below first.', 'err');
+    const input = $('#token');
+    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    input.focus({ preventScroll: true });
     return;
   }
-}
+  const link = url ? (/^https?:\/\//i.test(url) ? url : 'https://' + url) : '';
+  const entry = {
+    name,
+    role: $('#newRole').value.trim(),
+    project: $('#newProject').value.trim(),
+    rating: Number($('#newRating').value) || 5,
+    quote,
+    ...(link ? { links: [{ label: link.replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 60), url: link }] } : {}),
+    date: new Date().toISOString().slice(0, 10)
+  };
+  status('Publishing\u2026');
+  try {
+    await githubSave('Add review from ' + name, list => {
+      if (list.some(r => r.name === name && r.quote === quote)) throw new Error('That review is already published.');
+      return [entry, ...list];
+    });
+    ['newName', 'newRole', 'newProject', 'newLink', 'newQuote'].forEach(id => $('#' + id).value = '');
+    status('Published. brenmz.github.io updates in about a minute.', 'ok');
+  } catch (err) {
+    status(err.message, 'err');
+  }
+};
 
 $('#reload').onclick = loadReviews;
 paintToken();
