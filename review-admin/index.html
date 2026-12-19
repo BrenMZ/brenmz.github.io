@@ -37,6 +37,8 @@ input:focus{border-color:var(--o)}
 .item .meta{font:12px 'Courier New',monospace;color:#b9b1ac;margin-top:2px}
 .item blockquote{margin:8px 0 0;color:#d9d2ce;font-size:13.5px;line-height:1.45;max-width:60ch}
 .item .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0}
+.ghlink{font:600 12px "Segoe UI",Arial;color:#b9b1ac;text-decoration:none;border-bottom:1px solid #ffffff40;padding-bottom:2px;white-space:nowrap}
+.ghlink:hover{color:var(--o);border-color:var(--o)}
 .empty{color:#a49d99;font-size:14px;margin-top:12px}
 #status{min-height:22px;margin-top:18px;font-size:14px}
 #status.ok{color:#8fe38f}
@@ -77,6 +79,7 @@ input:focus{border-color:var(--o)}
   <section class="card">
     <h2>GitHub access</h2>
     <p>Removing a review rewrites <b>reviews.json</b> in your repo, so the page needs a GitHub token. Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for <b>brenmz.github.io</b> with <b>Contents: Read and write</b>. The token is stored in this browser only and never sent anywhere except api.github.com.</p>
+    <p>No token handy? Use <b>Via GitHub</b> on a review instead: it opens a prefilled issue, and since the repo's workflow only acts on issues you open as the owner, submitting it removes the review without any setup.</p>
     <div class="row">
       <input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
       <button id="saveToken" class="primary" type="button">Save token</button>
@@ -145,6 +148,12 @@ $('#forgetToken').onclick = () => {
   status('Token removed from this browser.');
 };
 
+function issueUrl(r) {
+  const title = 'Remove review: ' + (r.name || 'client');
+  const body = '<!-- brenmz-remove-review -->\nName: ' + (r.name || '') + '\nQuote: ' + (r.quote || '').trim() + '\n\nSubmitted from the review admin page.';
+  return 'https://github.com/' + REPO + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+}
+
 function render() {
   const list = $('#list');
   list.innerHTML = '';
@@ -173,6 +182,14 @@ function render() {
     remove.textContent = 'Remove';
     remove.onclick = () => confirmThenRemove(index, remove);
     acts.append(remove);
+    const viaGh = document.createElement('a');
+    viaGh.className = 'ghlink';
+    viaGh.href = issueUrl(r);
+    viaGh.target = '_blank';
+    viaGh.rel = 'noopener';
+    viaGh.title = 'Opens a prefilled GitHub issue. Submit it while signed in as the repo owner and the review is removed automatically.';
+    viaGh.textContent = 'Via GitHub';
+    acts.append(viaGh);
     item.append(info, acts);
     list.append(item);
   });
