@@ -134,6 +134,8 @@ const CONFIG = {
   // Optional: a form endpoint (Google Apps Script, Formspree, …) that accepts JSON.
   endpoint: '',
   email: 'manzanbren@gmail.com',
+  // FormSubmit alias for the email above, so the address is not exposed in the page.
+  formKey: 'f37b9a917fafb99420e43fa567d840fc',
   whatsapp: '639764274972'
 };
 
@@ -306,7 +308,7 @@ function tryPublish(r) {
 
 function alertByEmail(r) {
   try {
-    fetch('https://formsubmit.co/ajax/' + CONFIG.email, {
+    fetch('https://formsubmit.co/ajax/' + (CONFIG.formKey || CONFIG.email), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({
