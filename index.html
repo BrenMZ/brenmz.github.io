@@ -631,6 +631,7 @@ const BOT={
  rates:'Starting points: Creator 8 shorts $300/mo, Growth 16 shorts $600/mo, YouTuber 4 long-form $450/mo, Full Content 4 long-form + 12 shorts $900/mo. Basic, Standard or Premium editing changes the price, and Bren quotes per project, so book a free call and he’ll price it: https://cal.com/brenmzbooking/60min',
  services:'Bren edits short-form (Reels, Shorts, TikToks), YouTube long-form, gaming and Roblox, podcasts, marketing and real-estate videos, documentary/explainer videos and motion graphics (animated titles, lower thirds, kinetic type). He also designs thumbnails as an add-on.',
  booking:'You can book a 60-minute call with Bren here: https://cal.com/brenmzbooking/60min',
+ experience:'Bren has over five years of video editing experience, including two years full-time.',
  turnaround:'Shorts take up to 1 business day and long-form 2–3 business days once footage and brief are complete. A 24–48 hour rush is +75% when the week has room. Revisions: 2 rounds included (3 on Premium), $25 per extra round.',
  location:'Bren is in the Philippines (Manila time, UTC+8) and works with clients remotely.',
  tools:'Bren works in DaVinci Resolve, Premiere Pro and CapCut.',
@@ -642,6 +643,9 @@ function intent(t){
  const s=t.toLowerCase();
  if(/(rate|price|pricing|cost|budget|how much|quote|package)/.test(s))return 'rates';
  if(/(book|call|meeting|schedule|calendar|appointment|available)/.test(s))return 'booking';
+ if(/\b(?:years?\s+of\s+(?:(?:video\s+)?editing\s+)?experience|(?:video\s+)?editing\s+experience)\b/.test(s)
+    || /\b(?:how long|how many years)\s+(?:have you|has (?:he|bren(?:mz)?))\s+been\s+(?:(?:a|an)\s+(?:video\s+)?editor|editing)\b/.test(s)
+    || /^how long does bren(?:mz)? edit(?:ing)?[?.!]*$/.test(s))return 'experience';
  if(/(how long|turnaround|deadline|revision|delivery|rush)/.test(s))return 'turnaround';
  if(/(where|location|timezone|time zone|philippines)/.test(s))return 'location';
  if(/(software|tool|resolve|premiere|capcut|after effects)/.test(s))return 'tools';
