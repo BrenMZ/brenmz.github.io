@@ -10,7 +10,6 @@
 *{box-sizing:border-box}
 html{background:#070707}
 body{margin:0;min-height:100vh;color:#fff;font:16px "Segoe UI",Arial,sans-serif;background:#070707 radial-gradient(ellipse 70% 560px at 10% -40px,#a43500 0%,#652100 24%,#2e1005 50%,#110a07 74%,transparent 96%) no-repeat;display:flex;flex-direction:column}
-body:after{content:'';position:fixed;inset:0;pointer-events:none;opacity:.045;z-index:5;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E")}
 header,main{width:90%;max-width:760px;margin:0 auto}
 header{height:96px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff1f}
 .brand svg{width:84px;height:auto;display:block}
@@ -52,31 +51,19 @@ footer{width:90%;max-width:760px;margin:0 auto;padding:26px 0 38px;border-top:1p
 footer a{color:inherit;text-decoration:none}
 footer a:hover{color:#ff600c}
 @media(max-width:560px){.row{grid-template-columns:1fr}header{height:78px}.brand svg{width:68px}}
-/* glass skin + motion */
-body:before{content:'';position:fixed;inset:-12%;z-index:0;pointer-events:none;background:radial-gradient(circle at 18% 22%,#ff580066,rgba(255,88,0,0) 46%),radial-gradient(circle at 82% 62%,#ff8a3d44,rgba(255,138,61,0) 48%),radial-gradient(circle at 55% 95%,#7a2a0055,rgba(122,42,0,0) 50%);animation:drift 26s ease-in-out infinite alternate}
-@keyframes drift{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.08)}}
-header,main,footer{position:relative;z-index:1}
-header{border-bottom:1px solid rgba(255,255,255,.12)}
-footer{border-top:1px solid rgba(255,255,255,.12)}
-.card{border:1px solid rgba(255,255,255,.15);background:linear-gradient(150deg,rgba(255,255,255,.085),rgba(255,255,255,.03));backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);box-shadow:0 22px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.13)}
-input,textarea{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.2)}
-.done-actions a,.done-actions button{background:rgba(255,255,255,.06);backdrop-filter:blur(8px)}
-.done-actions .primary{background:#ff600c}
-blockquote{background:rgba(255,255,255,.05);backdrop-filter:blur(8px)}
-#motionToggle{padding:7px 12px;border:1px solid #ffffff33;border-radius:30px;background:#ffffff08;color:#cfc7c2;font:600 11px 'Segoe UI',Arial;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
-#motionToggle:hover{background:#ff600c;border-color:#ff600c;color:#080808}
-html[data-motion=off] *,html[data-motion=off] :before,html[data-motion=off] :after{animation:none!important;transition:none!important}
-@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
-.kicker{animation:rise .7s cubic-bezier(.16,1,.3,1) both}
-h1{animation:rise .8s cubic-bezier(.16,1,.3,1) .06s both}
-.lead{animation:rise .8s cubic-bezier(.16,1,.3,1) .12s both}
-.card{animation:rise .8s cubic-bezier(.16,1,.3,1) .18s both}
-.submit:active,.done-actions button:active,.done-actions a:active,.stars button:active{transform:scale(.95)}
+.review-page:has(.denied.show) main > :is(.kicker,h1,.lead){display:none}
+.denied h2{margin-top:0}
+.denied p{color:#ded4cf;line-height:1.5;margin:0}
+.stars button{color:#998f89;min-width:36px;min-height:42px}
+.stars button[aria-pressed=true]{transform:translateY(-2px)}
+.stars button:active{transform:scale(.92)}
 </style>
+<link rel="stylesheet" href="../theme.css">
+<script src="../theme.js"></script>
 </head>
-<body>
+<body class="review-page">
 <header>
-  <a class="brand" href="https://brenmz.github.io/" aria-label="BrenMZ home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 76" role="img" aria-label="BMZ"><g transform="translate(17 6) skewX(-12)" fill="#ff600c"><path fill-rule="evenodd" d="M0 0H47L58 11V25L51 32L58 39V53L47 64H0ZM17 14V25H38L41 22V17L38 14ZM17 39V50H38L41 47V42L38 39Z"/><path d="M64 64V0H81L100 27L119 0H136V64H119V27L100 53L81 27V64Z"/><path d="M142 0H204V14L167 49H204V64H142V50L179 15H142Z"/></g></svg></a>
+  <a class="brand" href="../" aria-label="BrenMZ home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 76" role="img" aria-label="BMZ"><g transform="translate(17 6) skewX(-12)" fill="#ff600c"><path fill-rule="evenodd" d="M0 0H47L58 11V25L51 32L58 39V53L47 64H0ZM17 14V25H38L41 22V17L38 14ZM17 39V50H38L41 47V42L38 39Z"/><path d="M64 64V0H81L100 27L119 0H136V64H119V27L100 53L81 27V64Z"/><path d="M142 0H204V14L167 49H204V64H142V50L179 15H142Z"/></g></svg></a>
   <span class="tag">Private review link</span>
 </header>
 <main>
@@ -92,9 +79,9 @@ h1{animation:rise .8s cubic-bezier(.16,1,.3,1) .06s both}
       </div>
       <label>What did I edit for you? <small>(optional)</small><input name="project" placeholder="e.g. 8 YouTube episodes"></label>
       <label>Website, channel or social <small>(optional)</small><input name="link" placeholder="https://youtube.com/@yourchannel"></label>
-      <label>Rating
+      <div style="margin-bottom:16px">Rating
         <div class="stars" id="stars" role="group" aria-label="Rating out of 5"></div>
-      </label>
+      </div>
       <label>Your review<textarea name="quote" required maxlength="600" placeholder="What did I get right? How was the delivery, communication and the final video?"></textarea></label>
       <button class="submit" type="submit">Send my review <span aria-hidden="true">↗</span></button>
       <p class="note">This link is private to Bren and his clients. Your name and review may be shown on the portfolio.</p>
@@ -180,7 +167,7 @@ if (!allowed) {
   function paint() {
     [...stars.children].forEach((b, i) => {
       b.classList.toggle('on', i < rating);
-      b.setAttribute('aria-pressed', String(i < rating));
+      b.setAttribute('aria-pressed', String(i + 1 === rating));
     });
   }
   paint();
@@ -346,19 +333,6 @@ $('#publish').onclick = async () => {
   if (await emailed) published();
 };
 
-const mt = document.querySelector('#motionToggle');
-const isMobile = () => matchMedia('(max-width: 720px)').matches || matchMedia('(pointer: coarse)').matches;
-function paintMotion() { if (mt) mt.textContent = 'Animations: ' + (document.documentElement.dataset.motion === 'on' ? 'on' : 'off'); }
-let storedMotion = null;
-try { storedMotion = localStorage.getItem('bmz-motion'); } catch {}
-document.documentElement.dataset.motion = storedMotion || (isMobile() ? 'off' : 'on');
-paintMotion();
-if (mt) mt.onclick = () => {
-  const on = document.documentElement.dataset.motion !== 'on';
-  document.documentElement.dataset.motion = on ? 'on' : 'off';
-  try { localStorage.setItem('bmz-motion', on ? 'on' : 'off'); } catch {}
-  paintMotion();
-};
 </script>
 </body>
 </html>

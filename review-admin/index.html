@@ -12,8 +12,6 @@
 body{margin:0;min-height:100vh;background:#070707 radial-gradient(ellipse 69% 760px at -10% 275px,#b13c05 0%,#732303 27%,#391305 48%,#170b06 70%,transparent 98%) no-repeat;color:#fff;font:16px "Segoe UI",Arial,sans-serif}
 header,main{width:min(880px,92%);margin:auto}
 header{display:flex;align-items:center;gap:16px;height:80px;border-bottom:1px solid var(--line)}
-.brand{font-weight:1000;font-size:22px;letter-spacing:-1.3px}
-.brand i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--o);margin-left:4px}
 header small{font:600 11px 'Courier New',monospace;letter-spacing:.14em;text-transform:uppercase;color:#cfc7c2}
 main{padding:34px 0 70px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;margin-top:20px}
@@ -53,16 +51,21 @@ textarea{resize:vertical;min-height:80px}
 #status.err{color:#ff8f66}
 #tokenState{font:12px 'Courier New',monospace;color:#b9b1ac;margin:12px 0 0}
 @media(max-width:620px){.item{flex-direction:column}.item .acts{flex-direction:row;align-items:center}}
+details summary{color:#cfc7c2;font-size:14px;cursor:pointer}
+details p{margin-top:10px}
+#status:not(:empty){position:sticky;bottom:12px;padding:12px 18px;background:#161312;border:1px solid var(--line);border-radius:14px}
 </style>
+<link rel="stylesheet" href="../theme.css">
+<script src="../theme.js"></script>
 </head>
-<body>
-<header><span class="brand">BMZ<i></i></span><small>Review admin</small></header>
+<body class="admin">
+<header><a class="brand" href="../" aria-label="BrenMZ home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 76" role="img" aria-label="BMZ"><g transform="translate(17 6) skewX(-12)" fill="#ff600c"><path fill-rule="evenodd" d="M0 0H47L58 11V25L51 32L58 39V53L47 64H0ZM17 14V25H38L41 22V17L38 14ZM17 39V50H38L41 47V42L38 39Z"/><path d="M64 64V0H81L100 27L119 0H136V64H119V27L100 53L81 27V64Z"/><path d="M142 0H204V14L167 49H204V64H142V50L179 15H142Z"/></g></svg></a><small>Review admin</small></header>
 <main>
   <section class="card">
     <h2>Client review link</h2>
-    <p>Links expire: after the time below the review page refuses to open. Generate one right before you send it. Anyone without a valid key sees just "This link is private."</p>
+    <p>Choose how long the link should work, then generate it just before sending it to your client.</p>
     <div class="row">
-      <input id="hours" type="number" min="1" max="720" value="24" style="max-width:90px">
+      <input id="hours" aria-label="Link lifetime in hours" type="number" min="1" max="720" value="24" style="max-width:90px">
       <span style="color:#c9c1bc;font-size:14px">hours</span>
       <button id="generate" class="primary" type="button">Generate link</button>
     </div>
@@ -72,7 +75,7 @@ textarea{resize:vertical;min-height:80px}
       <button id="openLink" type="button">Open</button>
     </div>
     <p id="expiresAt" style="margin:10px 0 0;font:12px 'Courier New',monospace;color:#b9b1ac"></p>
-    <p style="margin:16px 0 0">The permanent link <code id="permanentLink" style="display:inline;padding:2px 6px;font-size:12px;min-width:0"></code> never expires - avoid sharing it.</p>
+    <details style="margin-top:16px"><summary>Permanent link</summary><p><code id="permanentLink" style="display:inline;padding:2px 6px;font-size:12px;min-width:0"></code> never expires - avoid sharing it.</p></details>
   </section>
 
   <section class="card">
@@ -115,7 +118,7 @@ textarea{resize:vertical;min-height:80px}
     <p>Removing a review rewrites <b>reviews.json</b> in your repo, so the page needs a GitHub token. Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for <b>brenmz.github.io</b> with <b>Contents: Read and write</b>. The token is stored in this browser only and never sent anywhere except api.github.com.</p>
     <p>No token handy? Use <b>Via GitHub</b> on a review instead: it opens a prefilled issue, and since the repo's workflow only acts on issues you open as the owner, submitting it removes the review without any setup.</p>
     <div class="row">
-      <input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
+      <input id="token" aria-label="GitHub token" type="password" autocomplete="off" placeholder="github_pat_...">
       <button id="saveToken" class="primary" type="button">Save token</button>
       <button id="forgetToken" type="button">Forget token</button>
     </div>
@@ -123,6 +126,7 @@ textarea{resize:vertical;min-height:80px}
   </section>
 
   <p id="status" role="status"></p>
+  <button id="motionToggle" type="button">Animations</button>
 </main>
 
 <script>
@@ -151,7 +155,10 @@ function generateLink() {
   const hours = Math.min(720, Math.max(1, Number($('#hours').value) || 24));
   const expiry = Math.floor(Date.now() / 1000) + Math.round(hours * 3600);
   currentLink = REVIEW_BASE + '?k=' + REVIEW_TOKEN + '.' + expiry + '.' + sign(REVIEW_TOKEN + '.' + expiry);
-  $('#reviewLink').textContent = currentLink;
+  const link = $('#reviewLink');
+  link.textContent = currentLink;
+  link.classList.add('generated');
+  link.onanimationend = () => link.classList.remove('generated');
   $('#expiresAt').textContent = 'Expires ' + new Date(expiry * 1000).toLocaleString();
   return currentLink;
 }
