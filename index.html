@@ -476,8 +476,9 @@ function apply(currency,rates){
 const r=+rates[currency],foreign=currency!=='USD'&&r>0,rate=foreign?r:1;
 for(const el of all('[data-usd]')){const usd=+el.dataset.usd,suffix=el.dataset.suffix||'';el.textContent=foreign?'≈ '+money(usd*rate,currency)+suffix:'$'+usd.toLocaleString('en-US')+suffix}
 const note=$('#fxNote');
-if(note){note.hidden=!foreign;if(foreign)note.textContent='Converted from USD at today’s rate (1 USD ≈ '+money(rate,currency)+'). Packages are billed in USD.'}
+if(note){note.hidden=!foreign;if(foreign)note.textContent='Converted from USD at today’s rate (1 USD ≈ '+rateText(rate,currency)+'). Packages are billed in USD.'}
 }
+function rateText(n,currency){try{return new Intl.NumberFormat(locale,{style:'currency',currency,maximumSignificantDigits:3}).format(n)}catch{return money(n,currency)}}
 function fill(codes,selected){const rest=[...new Set(codes)].filter(c=>c&&c!=='USD').sort();if(rest.includes(selected))rest.splice(rest.indexOf(selected),1),rest.unshift(selected);pick.innerHTML='';for(const code of ['USD',...rest]){const o=create('option',pick,label(code));o.value=code}pick.value=rest.includes(selected)||selected==='USD'?selected:'USD';pick.hidden=false}
 function usable(keys){try{const ok=new Set(Intl.supportedValuesOf('currency'));return keys.filter(k=>ok.has(k))}catch{return keys}}
 async function loadRates(){
@@ -487,9 +488,9 @@ try{const res=await fetch('https://open.er-api.com/v6/latest/USD'),data=await re
 return (cached&&cached.rates)||FALLBACK;
 }
 const wanted=detect();
-let currency=wanted!=='USD'&&!FALLBACK[wanted]?'USD':wanted,rates=FALLBACK;
+let currency=wanted,rates=FALLBACK;
 fill(['USD',...Object.keys(FALLBACK)],currency);apply(currency,rates);
-loadRates().then(r=>{rates=r;if(currency==='USD'&&!store.get(KEY)&&wanted!=='USD'&&rates[wanted])currency=wanted;fill(['USD',...usable(Object.keys(rates))],currency);apply(currency,rates)});
+loadRates().then(r=>{rates=r;fill(['USD',...usable(Object.keys(rates))],currency);apply(currency,rates)});
 pick.onchange=()=>{currency=pick.value;store.set(KEY,currency);apply(currency,rates)};
 })();
 
