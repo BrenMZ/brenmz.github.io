@@ -105,6 +105,7 @@ a.client:hover{border-color:#ff600c99;transform:translateY(-2px)}
 #projects .row small{display:none}
 #filters{margin:0 0 25px;gap:8px}
 #viewer video{max-height:76dvh}
+#youtubeViewer{width:min(1100px,94vw);max-width:94vw;max-height:90dvh;padding:16px;background:#0c0c0c;border:1px solid #333;border-radius:16px;overflow:auto}#youtubeViewer::backdrop{background:#000d}.youtube-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.youtube-header h3{margin:0;font-size:clamp(16px,1.7vw,24px);line-height:1.25}.youtube-header button{flex:none;padding:9px 12px;border-radius:20px;border:1px solid #555}#youtubeFrame{display:block;width:100%;max-height:70dvh;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}.youtube-footer{margin-top:10px;text-align:right;font-size:12px;color:#aaa}.youtube-footer a{color:#ffa477}
 #viewer,#lightbox{background:#0c0c0c;border:1px solid #333;border-radius:16px}
 #lightbox{width:min(1120px,94vw);padding:16px}
 #lightbox button{display:block;margin:0 0 12px auto}
@@ -168,7 +169,7 @@ nav a{transition:background .25s,color .25s}
 <div class="controls" id="bar"><button id="toggle" aria-label="Play"><svg viewBox="0 0 20 20"><path d="M4 2L18 10 4 18Z"/></svg></button><span id="time">00:00</span><input aria-label="Seek" type="range" min="0" max="1200" value="0"><span>00:12</span><button aria-label="Fullscreen" id="full"><svg viewBox="0 0 20 20"><path d="M1 1h7v2H3v5H1zm11 0h7v7h-2V3h-5zM1 12h2v5h5v2H1zm16 0h2v7h-7v-2h5z"/></svg></button></div></div>
 <aside class="clients"><span class="mono">Previously worked with</span><strong>July Social</strong><strong>Obskure Media</strong><strong>Purejit / Muxue Global</strong><strong>Split Screen Reacts</strong></aside>
 <section class="panel" id="work"><div class="title"><h2>Featured work<em>.</em></h2><small>Video editing</small></div><div id="filters"></div><div class="grid" id="projects"></div></section>
-<section class="panel" id="client-work"><div class="title"><h2>Client work<em>.</em></h2><small>Long-form YouTube</small></div><p class="client-work-intro">Selected long-form videos from previous and current clients. Open any video to watch on YouTube.</p><div class="grid" id="clientProjects"></div></section>
+<section class="panel" id="client-work"><div class="title"><h2>Client work<em>.</em></h2><small>Long-form YouTube</small></div><p class="client-work-intro">Selected long-form videos from previous and current clients. Select a video to watch it here.</p><div class="grid" id="clientProjects"></div></section>
 
 <section class="panel split" id="compare"><div><div class="mono" id="compareLabel">Color grading demo</div><h2>Before &amp; after<em>.</em></h2><p id="hint">Drag the handle. The left side is the flat, ungraded image. The right side is the finished grade.</p></div>
 <div><div id="wipe"><div id="after"><img loading="lazy" decoding="async" src="media/portrait-after.webp" alt="Portrait with the finished cinematic grade"></div><div id="before"><img loading="lazy" decoding="async" src="media/portrait-before.webp" alt=""></div><span>Before</span><span>After</span><i></i><input type="range" min="0" max="100" value="46" aria-label="Before and after divider"></div><button id="pairplay" hidden>▶ Play comparison</button></div></section>
@@ -215,6 +216,7 @@ nav a{transition:background .25s,color .25s}
   </div>
 </section></main>
 <footer class="site-footer"><div class="foot-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 76" role="img" aria-label="BMZ"><g transform="translate(17 6) skewX(-12)" fill="currentColor"><path fill-rule="evenodd" d="M0 0H47L58 11V25L51 32L58 39V53L47 64H0ZM17 14V25H38L41 22V17L38 14ZM17 39V50H38L41 47V42L38 39Z"/><path d="M64 64V0H81L100 27L119 0H136V64H119V27L100 53L81 27V64Z"/><path d="M142 0H204V14L167 49H204V64H142V50L179 15H142Z"/></g></svg><span>© <span id="year">2026</span> BrenMZ</span></div><p class="foot-note">Video Editor &amp; Motion Graphics Designer · Philippines</p><p class="clock" id="clock">Manila, PH</p><button id="motionToggle" type="button">Motion: off</button><a class="top-link" href="#">Back to top ↑</a><button id="edit" hidden>Edit portfolio</button></footer>
+<dialog id="youtubeViewer" aria-labelledby="youtubeTitle"><div class="youtube-header"><h3 id="youtubeTitle"></h3><button type="button" id="closeYoutube" aria-label="Close YouTube player">Close ×</button></div><iframe id="youtubeFrame" title="YouTube video player" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe><div class="youtube-footer"><a id="youtubeFallback" target="_blank" rel="noopener noreferrer">Watch on YouTube if playback is unavailable ↗</a></div></dialog>
 <dialog id="viewer"><button id="closeFilm" aria-label="Close player">Close ×</button><button id="prevFilm" class="film-nav prev" type="button" aria-label="Previous video">‹</button><button id="nextFilm" class="film-nav next" type="button" aria-label="Next video">›</button><video controls playsinline controlslist="nodownload" oncontextmenu="return false"></video></dialog>
 <dialog id="settingsForm"><form><div class="row">Edit portfolio<button type="button" id="cancel">Close ×</button></div><p>Use HTTPS links or paths in the media/ folder. Keep that folder alongside the exported page. Leave unused fields blank. Export an updated index.html to publish on GitHub.</p>
 <label>Showreel<input name="reel" type="text" pattern="https://.+|media/.+"></label><label>Before clip<input name="raw" type="url" pattern="https://.+"></label><label>After clip of equal length<input name="cut" type="url" pattern="https://.+"></label><div id="entries"></div><button type="button" id="more">+ Add project</button><label>Approved testimonials, one per line (Name | Quote)<textarea name="quotes" rows="4"></textarea></label><button class="book strong">Export index.html ↓</button><p id="notice"></p></form></dialog>
@@ -291,6 +293,14 @@ function closeLightbox(){dismiss(lightbox)}
 lightbox.querySelector('button').onclick=closeLightbox;
 lightbox.addEventListener('cancel',e=>{e.preventDefault();closeLightbox()});
 const viewer=$('#viewer'),movie=$('#viewer video');
+const youtubeViewer=$('#youtubeViewer'),youtubeFrame=$('#youtubeFrame');
+function openYoutube(project){
+ if(!project||!/^[-_A-Za-z0-9]{11}$/.test(project.youtubeId))return;
+ change(false);$('#youtubeTitle').textContent=project.title;youtubeFrame.title=project.title+' — YouTube player';$('#youtubeFallback').href=project.url;
+ youtubeFrame.src='https://www.youtube-nocookie.com/embed/'+project.youtubeId+'?rel=0&playsinline=1';youtubeViewer.showModal();
+}
+$('#closeYoutube').onclick=()=>youtubeViewer.close();
+youtubeViewer.addEventListener('close',()=>{youtubeFrame.removeAttribute('src')});
 let filmIndex=-1,filmList=[];
 function openFilm(url,index){
  change(false);
@@ -330,7 +340,7 @@ all('.services details').forEach((item,i)=>{
  const samples=projects.filter(p=>p.category===categories[i]);
  if(!samples.length)return;
  const list=create('div',item);list.className='samples';
- for(const sample of samples){const play=create(sample.youtubeId?'a':'button',list,'▶  '+sample.title);if(sample.youtubeId){play.href=sample.url;play.target='_blank';play.rel='noopener noreferrer'}else play.onclick=()=>openFilm(sample.url)}
+ for(const sample of samples){const play=create('button',list,'▶  '+sample.title);play.onclick=()=>sample.youtubeId?openYoutube(sample):openFilm(sample.url)}
 });
 if(!hostedProjects.length){$('#work').hidden=true;$('nav a').href='#contact'}else{
 
@@ -377,8 +387,8 @@ hostedProjects.forEach((p,i)=>{
 $('#filters button').click()}
 if(!youtubeProjects.length)$('#client-work').hidden=true;
 youtubeProjects.forEach((p,i)=>{
- const b=card($('#clientProjects'),p.title,String(i+1).padStart(2,'0'),'a');
- b.className='youtube-card';b.href=p.url;b.target='_blank';b.rel='noopener noreferrer';b.setAttribute('aria-label','Watch '+p.title+' on YouTube');
+ const b=card($('#clientProjects'),p.title,String(i+1).padStart(2,'0'));
+ b.className='youtube-card';b.type='button';b.setAttribute('aria-label','Play '+p.title);b.onclick=()=>openYoutube(p);
  const thumb=document.createElement('img');thumb.src=p.thumbnail;thumb.alt='';thumb.loading='lazy';thumb.decoding='async';b.prepend(thumb);
 });
 $('#wipe input').oninput=e=>$('#wipe').style.setProperty('--pos',e.target.value+'%');
