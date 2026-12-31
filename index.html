@@ -100,6 +100,7 @@ a.client:hover{border-color:#ff600c99;transform:translateY(-2px)}
 .client.past:hover{opacity:1}
 #projects,.designs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px 1.4vw;align-items:start}
 #projects video{aspect-ratio:9/16;border-radius:14px}
+#projects .youtube-card{position:relative;display:block;text-align:left;min-width:0}#projects .youtube-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;border:1px solid #ffffff26;background:#101010}#projects .youtube-card:before{content:'▶';position:absolute;top:12px;left:12px;display:grid;place-items:center;width:32px;height:32px;font-size:11px;border-radius:50%;color:white;background:#080808b3;border:1px solid #ffffff55}#projects .youtube-card:hover:before{background:var(--o);color:black}.samples a{padding:10px 15px;border-radius:24px;border:1px solid #ff671c88;color:#ff9b66;font-size:14px;text-align:left;overflow-wrap:anywhere}.samples a:hover{background:#ff681d;color:black}
 #projects .row,.designs button{font:600 clamp(15px,1.22vw,21px)/1.28 "Segoe UI",Arial;letter-spacing:-.03em}
 #projects .row small{display:none}
 #filters{margin:0 0 25px;gap:8px}
@@ -216,7 +217,7 @@ nav a{transition:background .25s,color .25s}
 <dialog id="viewer"><button id="closeFilm" aria-label="Close player">Close ×</button><button id="prevFilm" class="film-nav prev" type="button" aria-label="Previous video">‹</button><button id="nextFilm" class="film-nav next" type="button" aria-label="Next video">›</button><video controls playsinline controlslist="nodownload" oncontextmenu="return false"></video></dialog>
 <dialog id="settingsForm"><form><div class="row">Edit portfolio<button type="button" id="cancel">Close ×</button></div><p>Use HTTPS links or paths in the media/ folder. Keep that folder alongside the exported page. Leave unused fields blank. Export an updated index.html to publish on GitHub.</p>
 <label>Showreel<input name="reel" type="text" pattern="https://.+|media/.+"></label><label>Before clip<input name="raw" type="url" pattern="https://.+"></label><label>After clip of equal length<input name="cut" type="url" pattern="https://.+"></label><div id="entries"></div><button type="button" id="more">+ Add project</button><label>Approved testimonials, one per line (Name | Quote)<textarea name="quotes" rows="4"></textarea></label><button class="book strong">Export index.html ↓</button><p id="notice"></p></form></dialog>
-<script type="application/json" id="settings">{"reel":"media/reel.mp4","projects":[{"url":"media/how-time-feels-bmz.mp4","title":"How Time Feels","category":"Podcasts"},{"url":"media/gourmet.mp4","title":"Gourmet Chef","category":"Marketing"},{"url":"media/interview.mp4","title":"Talking head","category":"Short-form"},{"url":"media/wellness.mp4","title":"Wellness routine","category":"Short-form"},{"url":"media/beauty.mp4","title":"Beauty treatment","category":"Marketing"},{"url":"media/podcast-counting-laughs.mp4","title":"Counting Laughs","category":"Podcasts"},{"url":"media/podcast-low-batt-ka-pa.mp4","title":"Low Batt Ka Pa","category":"Podcasts"},{"url":"media/pop-up-lab-r3.mp4","title":"The Pop-Up Lab","category":"Documentary/explainer videos"},{"url":"media/shark-wheel-r3.mp4","title":"Shark Wheel","category":"Marketing"}]}</script>
+<script type="application/json" id="settings">{"reel":"media/reel.mp4","projects":[{"url":"media/how-time-feels-bmz.mp4","title":"How Time Feels","category":"Short-form"},{"url":"media/gourmet.mp4","title":"Gourmet Chef","category":"Marketing"},{"url":"media/interview.mp4","title":"Talking head","category":"Short-form"},{"url":"media/wellness.mp4","title":"Wellness routine","category":"Short-form"},{"url":"media/beauty.mp4","title":"Beauty treatment","category":"Marketing"},{"url":"media/podcast-counting-laughs.mp4","title":"Counting Laughs","category":"Podcasts"},{"url":"media/podcast-low-batt-ka-pa.mp4","title":"Low Batt Ka Pa","category":"Podcasts"},{"url":"media/pop-up-lab-r3.mp4","title":"The Pop-Up Lab","category":"Short-form"},{"url":"media/shark-wheel-r3.mp4","title":"Shark Wheel","category":"Marketing"},{"url":"https://www.youtube.com/watch?v=XwUa4zyW4q4","title":"Top 10 Scooters | BernsMoto","category":"YouTube long-form","youtubeId":"XwUa4zyW4q4","thumbnail":"https://i.ytimg.com/vi/XwUa4zyW4q4/mqdefault.jpg"},{"url":"https://www.youtube.com/watch?v=wZcW0IuP3nU","title":"Top 10 Retro Classic Bikes | BernsMoto","category":"YouTube long-form","youtubeId":"wZcW0IuP3nU","thumbnail":"https://i.ytimg.com/vi/wZcW0IuP3nU/mqdefault.jpg"},{"url":"https://www.youtube.com/watch?v=s30dsGR_eXc","title":"Barcelona Match Reaction | Ralph Reacts","category":"YouTube long-form","youtubeId":"s30dsGR_eXc","thumbnail":"https://i.ytimg.com/vi/s30dsGR_eXc/mqdefault.jpg"},{"url":"https://www.youtube.com/watch?v=bzNg2tcnXFg","title":"BTS Magic Shop | Split Screen Reacts","category":"YouTube long-form","youtubeId":"bzNg2tcnXFg","thumbnail":"https://i.ytimg.com/vi/bzNg2tcnXFg/mqdefault.jpg"}]}</script>
 
 
 
@@ -292,8 +293,8 @@ const viewer=$('#viewer'),movie=$('#viewer video');
 let filmIndex=-1,filmList=[];
 function openFilm(url,index){
  change(false);
- filmList=projects||[];
- filmIndex=typeof index==='number'?index:filmList.findIndex(p=>p.url===url);
+ filmList=(projects||[]).filter(p=>!p.youtubeId);
+ filmIndex=filmList.findIndex(p=>p.url===url);
  movie.src=url;viewer.showModal();movie.play().catch(()=>{});
  paintFilmNav();
 }
@@ -321,14 +322,14 @@ if(cfg.reel){$('.cta').textContent='Watch showreel';$('#bar').hidden=false}
 $('.cta').onclick=playerStart;$('#toggle').onclick=c.onclick=()=>change(!running);
 range.oninput=()=>{mode=-1;art.classList.add('cinema');start=performance.now()-range.value*10;draw(+range.value)};
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('#player').requestFullscreen();if(!document.fullscreenEnabled)$('#full').hidden=true;
-function card(parent,title,id){let b=create('button',parent),r=create('span',b);r.className='row';let name=create('span',r);create('small',name,id);name.append(title);create('b',r,'↗');return b}
+function card(parent,title,id,tag='button'){let b=create(tag,parent),r=create('span',b);r.className='row';let name=create('span',r);create('small',name,id);name.append(title);create('b',r,'↗');return b}
 reset();
 let categories=['Short-form','YouTube long-form','Gaming & Roblox','Podcasts','Marketing','Real Estate','Documentary/explainer videos','Motion graphics','3D Video'],projects=cfg.projects||[];
 all('.services details').forEach((item,i)=>{
  const samples=projects.filter(p=>p.category===categories[i]);
  if(!samples.length)return;
  const list=create('div',item);list.className='samples';
- for(const sample of samples){const play=create('button',list,'▶  '+sample.title);play.onclick=()=>openFilm(sample.url)}
+ for(const sample of samples){const play=create(sample.youtubeId?'a':'button',list,'▶  '+sample.title);if(sample.youtubeId){play.href=sample.url;play.target='_blank';play.rel='noopener noreferrer'}else play.onclick=()=>openFilm(sample.url)}
 });
 if(!projects.length){$('#work').hidden=true;$('nav a').href='#contact'}else{
 
@@ -338,11 +339,11 @@ function filterProjects(cat){
  const animate=activeCategory!==undefined&&motionOK();
  activeCategory=cat;
  let order=0;
- all('#projects button').forEach((card,i)=>{
+ all('#projects > button,#projects > a').forEach((card,i)=>{
    const show=cat==='All'||projects[i].category===cat;
    card.getAnimations().forEach(a=>a.cancel());
    card.hidden=!show;
-   if(!show)card.querySelector('video').pause();
+   if(!show)card.querySelector('video')?.pause();
    else if(animate)card.animate([{opacity:.4,transform:'translateY(9px)'},{opacity:1,transform:'none'}],
      {duration:240,delay:Math.min(order++,4)*25,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});
  });
@@ -355,6 +356,11 @@ const previews=new IntersectionObserver(entries=>{
  }
 },{rootMargin:'160px'});
 projects.forEach((p,i)=>{
+ if(p.youtubeId){
+   const b=card($('#projects'),p.title,String(i+1).padStart(2,'0'),'a');
+   b.className='youtube-card';b.href=p.url;b.target='_blank';b.rel='noopener noreferrer';b.setAttribute('aria-label','Watch '+p.title+' on YouTube');
+   const thumb=document.createElement('img');thumb.src=p.thumbnail;thumb.alt='';thumb.loading='lazy';thumb.decoding='async';b.prepend(thumb);return;
+ }
  const b=card($('#projects'),p.title,String(i+1).padStart(2,'0')),v=document.createElement('video');
  b.prepend(v);
  v.preload='none';
