@@ -105,7 +105,7 @@ a.client:hover{border-color:#ff600c99;transform:translateY(-2px)}
 #projects .row small{display:none}
 #filters{margin:0 0 25px;gap:8px}
 #viewer video{max-height:76dvh}
-#youtubeViewer{width:min(1100px,94vw);max-width:94vw;max-height:90dvh;padding:16px;background:#0c0c0c;border:1px solid #333;border-radius:16px;overflow:auto}#youtubeViewer::backdrop{background:#000d}.youtube-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.youtube-header h3{margin:0;font-size:clamp(16px,1.7vw,24px);line-height:1.25}.youtube-header button{flex:none;padding:9px 12px;border-radius:20px;border:1px solid #555}#youtubeFrame{display:block;width:100%;max-height:70dvh;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}.youtube-footer{margin-top:10px;text-align:right;font-size:12px;color:#aaa}.youtube-footer a{color:#ffa477}
+#youtubeViewer{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:3vw;background:#000d;overflow:auto}#youtubeViewer .youtube-window{width:min(1100px,94vw);max-height:94dvh;padding:16px;background:#0c0c0c;border:1px solid #333;border-radius:16px;overflow:auto}body:has(#youtubeViewer:not([hidden])){overflow:hidden}.youtube-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.youtube-header h3{margin:0;font-size:clamp(16px,1.7vw,24px);line-height:1.25}.youtube-header button{flex:none;padding:9px 12px;border-radius:20px;border:1px solid #555}#youtubeFrame{display:block;width:100%;max-height:70dvh;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}.youtube-footer{margin-top:10px;text-align:right;font-size:12px;color:#aaa}.youtube-footer a{color:#ffa477}
 #viewer,#lightbox{background:#0c0c0c;border:1px solid #333;border-radius:16px}
 #lightbox{width:min(1120px,94vw);padding:16px}
 #lightbox button{display:block;margin:0 0 12px auto}
@@ -216,7 +216,7 @@ nav a{transition:background .25s,color .25s}
   </div>
 </section></main>
 <footer class="site-footer"><div class="foot-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 76" role="img" aria-label="BMZ"><g transform="translate(17 6) skewX(-12)" fill="currentColor"><path fill-rule="evenodd" d="M0 0H47L58 11V25L51 32L58 39V53L47 64H0ZM17 14V25H38L41 22V17L38 14ZM17 39V50H38L41 47V42L38 39Z"/><path d="M64 64V0H81L100 27L119 0H136V64H119V27L100 53L81 27V64Z"/><path d="M142 0H204V14L167 49H204V64H142V50L179 15H142Z"/></g></svg><span>© <span id="year">2026</span> BrenMZ</span></div><p class="foot-note">Video Editor &amp; Motion Graphics Designer · Philippines</p><p class="clock" id="clock">Manila, PH</p><button id="motionToggle" type="button">Motion: off</button><a class="top-link" href="#">Back to top ↑</a><button id="edit" hidden>Edit portfolio</button></footer>
-<dialog id="youtubeViewer" aria-labelledby="youtubeTitle"><div class="youtube-header"><h3 id="youtubeTitle"></h3><button type="button" id="closeYoutube" aria-label="Close YouTube player">Close ×</button></div><iframe id="youtubeFrame" title="YouTube video player" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe><div class="youtube-footer"><a id="youtubeFallback" target="_blank" rel="noopener noreferrer">Watch on YouTube if playback is unavailable ↗</a></div></dialog>
+<div id="youtubeViewer" role="dialog" aria-modal="true" aria-labelledby="youtubeTitle" hidden><div class="youtube-window"><div class="youtube-header"><h3 id="youtubeTitle"></h3><button type="button" id="closeYoutube" aria-label="Close YouTube player">Close ×</button></div><iframe id="youtubeFrame" title="YouTube video player" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe><div class="youtube-footer"><a id="youtubeFallback" target="_blank" rel="noopener noreferrer">Watch on YouTube if playback is unavailable ↗</a></div></div></div>
 <dialog id="viewer"><button id="closeFilm" aria-label="Close player">Close ×</button><button id="prevFilm" class="film-nav prev" type="button" aria-label="Previous video">‹</button><button id="nextFilm" class="film-nav next" type="button" aria-label="Next video">›</button><video controls playsinline controlslist="nodownload" oncontextmenu="return false"></video></dialog>
 <dialog id="settingsForm"><form><div class="row">Edit portfolio<button type="button" id="cancel">Close ×</button></div><p>Use HTTPS links or paths in the media/ folder. Keep that folder alongside the exported page. Leave unused fields blank. Export an updated index.html to publish on GitHub.</p>
 <label>Showreel<input name="reel" type="text" pattern="https://.+|media/.+"></label><label>Before clip<input name="raw" type="url" pattern="https://.+"></label><label>After clip of equal length<input name="cut" type="url" pattern="https://.+"></label><div id="entries"></div><button type="button" id="more">+ Add project</button><label>Approved testimonials, one per line (Name | Quote)<textarea name="quotes" rows="4"></textarea></label><button class="book strong">Export index.html ↓</button><p id="notice"></p></form></dialog>
@@ -293,14 +293,16 @@ function closeLightbox(){dismiss(lightbox)}
 lightbox.querySelector('button').onclick=closeLightbox;
 lightbox.addEventListener('cancel',e=>{e.preventDefault();closeLightbox()});
 const viewer=$('#viewer'),movie=$('#viewer video');
-const youtubeViewer=$('#youtubeViewer'),youtubeFrame=$('#youtubeFrame');
+const youtubeViewer=$('#youtubeViewer'),youtubeFrame=$('#youtubeFrame');let youtubeTrigger=null;
 function openYoutube(project){
  if(!project||!/^[-_A-Za-z0-9]{11}$/.test(project.youtubeId))return;
- change(false);$('#youtubeTitle').textContent=project.title;youtubeFrame.title=project.title+' — YouTube player';$('#youtubeFallback').href=project.url;
- youtubeFrame.src='https://www.youtube-nocookie.com/embed/'+project.youtubeId+'?rel=0&playsinline=1';youtubeViewer.showModal();
+ change(false);youtubeTrigger=document.activeElement;$('#youtubeTitle').textContent=project.title;youtubeFrame.title=project.title+' — YouTube player';$('#youtubeFallback').href=project.url;
+ youtubeFrame.src='https://www.youtube-nocookie.com/embed/'+project.youtubeId+'?rel=0&playsinline=1';youtubeViewer.hidden=false;$('#closeYoutube').focus();
 }
-$('#closeYoutube').onclick=()=>youtubeViewer.close();
-youtubeViewer.addEventListener('close',()=>{youtubeFrame.removeAttribute('src')});
+function closeYoutube(){youtubeViewer.hidden=true;youtubeFrame.removeAttribute('src');if(youtubeTrigger?.isConnected)youtubeTrigger.focus();youtubeTrigger=null;}
+$('#closeYoutube').onclick=closeYoutube;
+youtubeViewer.addEventListener('click',e=>{if(e.target===youtubeViewer)closeYoutube()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!youtubeViewer.hidden){e.preventDefault();closeYoutube()}});
 let filmIndex=-1,filmList=[];
 function openFilm(url,index){
  change(false);
